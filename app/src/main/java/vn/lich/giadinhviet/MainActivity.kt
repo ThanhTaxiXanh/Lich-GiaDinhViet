@@ -1,10 +1,15 @@
 package vn.lich.giadinhviet
 
 import android.app.WallpaperManager
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.core.content.ContextCompat
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -32,6 +37,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -77,12 +83,30 @@ class MainActivity : ComponentActivity() {
 }
 
 /**
- * Today's date that rolls over at midnight (and when the app returns to the
- * foreground after midnight), so an app left open never shows yesterday.
+ * Today's date that rolls over at midnight, when the app returns to the
+ * foreground after midnight, and when the device's date, time or time zone is
+ * changed while the app is open, so the calendar never shows a stale day.
  */
 @Composable
 private fun rememberToday(): LocalDate {
+    val context = LocalContext.current
     var today by remember { mutableStateOf(LocalDate.now()) }
+    DisposableEffect(context) {
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(receiverContext: Context?, intent: Intent?) {
+                today = LocalDate.now()
+            }
+        }
+        val filter = IntentFilter().apply {
+            addAction(Intent.ACTION_DATE_CHANGED)
+            addAction(Intent.ACTION_TIME_CHANGED)
+            addAction(Intent.ACTION_TIMEZONE_CHANGED)
+        }
+        ContextCompat.registerReceiver(
+            context, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED
+        )
+        onDispose { runCatching { context.unregisterReceiver(receiver) } }
+    }
     LaunchedEffect(today) {
         val waitMillis = DayRollover.millisUntilNextMidnight(LocalDateTime.now())
         delay(waitMillis + 500L)
