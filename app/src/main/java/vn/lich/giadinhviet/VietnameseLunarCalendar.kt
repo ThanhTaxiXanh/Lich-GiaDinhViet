@@ -26,10 +26,14 @@ object VietnameseLunarCalendar {
         val jd = julianDay(date.dayOfMonth, date.monthValue, date.year)
         val (day, month, year, leap) = result
         return LunarDate(day, month, year, leap == 1,
-            cans[(year + 6) % 10] + " " + chis[(year + 8) % 12],
+            canChiYear(year),
             cans[(year * 12 + month + 3) % 10] + " " + chis[(month + 1) % 12],
             cans[(jd + 9) % 10] + " " + chis[(jd + 1) % 12])
     }
+
+    /** Can Chi name of a year number, for example 2026 → "Bính Ngọ". */
+    fun canChiYear(year: Int): String =
+        cans[Math.floorMod(year + 6, 10)] + " " + chis[Math.floorMod(year + 8, 12)]
 
     /**
      * Converts a lunar date to its solar date. Returns null when the lunar day

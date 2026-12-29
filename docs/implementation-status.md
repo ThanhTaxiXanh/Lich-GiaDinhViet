@@ -29,7 +29,9 @@
 - In-app interface tests (Compose UI) and instrumented tests are not written yet.
 - Prayer texts are now bundled with source notes and regional variants; the outline of each category
   still needs a native-speaker proofread before release.
-- Settings utilities (Âm ↔ Dương converter, day distance, Can Chi lookup), widgets,
-  backup/restore and release signing remain for later phases.
+- Settings utilities now working: solar ↔ lunar conversion with the numeric keypad, day distance between
+  two dates, and Can Chi lookup for a date and for a birth year, all through the same calendar engine.
+- Settings utilities still to build: "Tra cứu ngày tốt", "Lịch đỏ và ngày lễ", "Mốc kỷ niệm gia đình".
+- Widgets, backup/restore and release signing remain for later phases.
 - `docs/DemoGiaoDienj.mp4` has not been analysed (no video tool in this environment).
 - iOS shell retained, iOS CI paused.

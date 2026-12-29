@@ -19,6 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -28,19 +29,12 @@ import androidx.compose.ui.unit.sp
 
 @Composable
 internal fun SettingsScreen(context: Context, onWallpaper: () -> Unit) {
-    val utilities = listOf(
-        "Đổi ngày Âm ↔ Dương",
-        "Tra cứu ngày tốt",
-        "Khoảng cách giữa hai ngày",
-        "Xem Can Chi / tuổi",
-        "Lịch đỏ và ngày lễ",
-        "Mốc kỷ niệm gia đình"
-    )
     val preferences = remember(context) {
         context.getSharedPreferences("wallpaper_settings_v1", Context.MODE_PRIVATE)
     }
     var autoUpdate by remember { mutableStateOf(preferences.getBoolean("auto_update_enabled", false)) }
     var reminders by remember { mutableStateOf(EventReminderScheduler.isEnabled(context)) }
+    var openTool by rememberSaveable { mutableStateOf<String?>(null) }
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
@@ -53,40 +47,62 @@ internal fun SettingsScreen(context: Context, onWallpaper: () -> Unit) {
         }
     }
 
-    Page {
-        Heading("Cài đặt ứng dụng")
-        SettingCard("Ảnh lịch màn hình khóa", "Tạo ảnh và xem trước trước khi áp dụng.", onWallpaper)
+    when (openTool) {
+        "solar_lunar" -> SolarLunarToolScreen { openTool = null }
+        "distance" -> DayDistanceToolScreen { openTool = null }
+        "can_chi" -> CanChiToolScreen { openTool = null }
+        else -> Page {
+            Heading("Cài đặt ứng dụng")
+            SettingCard("Ảnh lịch màn hình khóa", "Tạo ảnh và xem trước trước khi áp dụng.", onWallpaper)
 
-        SwitchCard(
-            title = "Tự động cập nhật ảnh lịch",
-            description = "Cập nhật khi sang ngày mới, khởi động lại hoặc thay đổi ngày/múi giờ. Chỉ hoạt động sau khi bạn bật.",
-            checked = autoUpdate,
-            onCheckedChange = { enabled ->
-                autoUpdate = enabled
-                preferences.edit().putBoolean("auto_update_enabled", enabled).apply()
-                if (enabled) CalendarRefreshScheduler.enable(context)
-                else CalendarRefreshScheduler.disable(context)
-            }
-        )
-
-        SwitchCard(
-            title = "Nhắc sự kiện gia đình",
-            description = "Thông báo khi đến ngày sinh nhật, ngày giỗ hoặc kỷ niệm, theo số ngày nhắc đã đặt cho từng sự kiện.",
-            checked = reminders,
-            onCheckedChange = { enabled ->
-                reminders = enabled
-                EventReminderScheduler.setEnabled(context, enabled)
-                if (enabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                    permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            SwitchCard(
+                title = "Tự động cập nhật ảnh lịch",
+                description = "Cập nhật khi sang ngày mới, khởi động lại hoặc thay đổi ngày/múi giờ. Chỉ hoạt động sau khi bạn bật.",
+                checked = autoUpdate,
+                onCheckedChange = { enabled ->
+                    autoUpdate = enabled
+                    preferences.edit().putBoolean("auto_update_enabled", enabled).apply()
+                    if (enabled) CalendarRefreshScheduler.enable(context)
+                    else CalendarRefreshScheduler.disable(context)
                 }
-            }
-        )
+            )
 
-        Heading("Tiện ích")
-        utilities.forEach { SettingCard(it, "Công cụ được mở rộng trong các giai đoạn tiếp theo.", {}) }
-        SettingCard("Widget màn hình chính", "Hướng dẫn thêm widget từ launcher; khả năng hiển thị tùy thiết bị.", {})
-        SettingCard("Sao lưu và quyền riêng tư", "Dữ liệu sự kiện ở phiên bản này được lưu cục bộ trên thiết bị, không gửi lên máy chủ.", {})
-        Text("Phiên bản 0.2.0 · Lịch - Gia Đình Việt", color = Muted, fontSize = 12.sp)
+            SwitchCard(
+                title = "Nhắc sự kiện gia đình",
+                description = "Thông báo khi đến ngày sinh nhật, ngày giỗ hoặc kỷ niệm, theo số ngày nhắc đã đặt cho từng sự kiện.",
+                checked = reminders,
+                onCheckedChange = { enabled ->
+                    reminders = enabled
+                    EventReminderScheduler.setEnabled(context, enabled)
+                    if (enabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    }
+                }
+            )
+
+            Heading("Tiện ích")
+            SettingCard(
+                "Đổi ngày Âm ↔ Dương",
+                "Nhập ngày dương hoặc ngày âm bằng bàn phím số để đổi qua lại.",
+                { openTool = "solar_lunar" }
+            )
+            SettingCard(
+                "Khoảng cách giữa hai ngày",
+                "Tính số ngày cách nhau giữa hai ngày dương lịch.",
+                { openTool = "distance" }
+            )
+            SettingCard(
+                "Xem Can Chi / tuổi",
+                "Tra Can Chi của một ngày và Can Chi của năm sinh.",
+                { openTool = "can_chi" }
+            )
+            SettingCard("Tra cứu ngày tốt", "Công cụ được mở rộng trong các giai đoạn tiếp theo.", {})
+            SettingCard("Lịch đỏ và ngày lễ", "Công cụ được mở rộng trong các giai đoạn tiếp theo.", {})
+            SettingCard("Mốc kỷ niệm gia đình", "Công cụ được mở rộng trong các giai đoạn tiếp theo.", {})
+            SettingCard("Widget màn hình chính", "Hướng dẫn thêm widget từ launcher; khả năng hiển thị tùy thiết bị.", {})
+            SettingCard("Sao lưu và quyền riêng tư", "Dữ liệu sự kiện ở phiên bản này được lưu cục bộ trên thiết bị, không gửi lên máy chủ.", {})
+            Text("Phiên bản 0.2.0 · Lịch - Gia Đình Việt", color = Muted, fontSize = 12.sp)
+        }
     }
 }
 
