@@ -5,6 +5,7 @@ import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -21,6 +22,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -55,11 +58,15 @@ private fun CalendarApp() {
     val today = LocalDate.now()
     val store = remember { EventStore(context) }
     val events = remember { mutableStateListOf<FamilyEvent>().also { it.addAll(store.readAll()) } }
-    fun setWallpaper() {
+    var previewBitmap by remember { mutableStateOf<android.graphics.Bitmap?>(null) }
+    fun showWallpaperPreview() {
+        previewBitmap = WallpaperRenderer.render(today, events.toList())
+    }
+    fun applyWallpaper(bitmap: android.graphics.Bitmap) {
         try {
-            val bitmap = WallpaperRenderer.render(today)
             WallpaperManager.getInstance(context).setBitmap(bitmap, null, true, WallpaperManager.FLAG_LOCK)
-            Toast.makeText(context, "Đã gửi ảnh lịch tới màn hình khóa.", Toast.LENGTH_LONG).show()
+            Toast.makeText(context, "Đã đặt ảnh lịch cho màn hình khóa.", Toast.LENGTH_LONG).show()
+            previewBitmap = null
         } catch (e: Exception) {
             Toast.makeText(context, "Không thể đặt ảnh lịch: " + (e.localizedMessage ?: "lỗi hệ thống"), Toast.LENGTH_LONG).show()
         }
@@ -96,7 +103,7 @@ private fun CalendarApp() {
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding)) {
             when (MainTab.valueOf(selected)) {
-                MainTab.TODAY -> TodayScreen(today, events, ::setWallpaper)
+                MainTab.TODAY -> TodayScreen(today, events, ::showWallpaperPreview)
                 MainTab.MONTH -> MonthScreen(today, events)
                 MainTab.EVENTS -> EventsScreen(events) { title, date ->
                     val event = FamilyEvent(title = title, date = date)
@@ -104,10 +111,42 @@ private fun CalendarApp() {
                     events.add(event)
                 }
                 MainTab.PRAYERS -> PrayersScreen()
-                MainTab.SETTINGS -> SettingsScreen(::setWallpaper)
+                MainTab.SETTINGS -> SettingsScreen(::showWallpaperPreview)
             }
         }
     }
+    previewBitmap?.let { bitmap ->
+        WallpaperPreviewDialog(
+            bitmap = bitmap,
+            onDismiss = { previewBitmap = null },
+            onApply = { applyWallpaper(bitmap) }
+        )
+    }
+}
+
+@Composable
+private fun WallpaperPreviewDialog(
+    bitmap: android.graphics.Bitmap,
+    onDismiss: () -> Unit,
+    onApply: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Xem trước ảnh màn hình khóa") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Image(
+                    bitmap = bitmap.asImageBitmap(),
+                    contentDescription = "Bản xem trước tờ lịch gia đình",
+                    modifier = Modifier.fillMaxWidth().height(430.dp),
+                    contentScale = ContentScale.Fit
+                )
+                Text("Ảnh chỉ được áp dụng sau khi bạn nhấn nút bên dưới.", color = Muted, fontSize = 12.sp)
+            }
+        },
+        confirmButton = { TextButton(onClick = onApply) { Text("Đặt màn hình khóa") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Đóng") } }
+    )
 }
 
 @Composable
