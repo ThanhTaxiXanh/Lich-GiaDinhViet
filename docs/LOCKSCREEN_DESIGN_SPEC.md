@@ -35,7 +35,7 @@ system serif families when the asset pack is absent. Nothing uses a modern sans 
 
 | Element | Position | Notes |
 | --- | --- | --- |
-| Illustration | x 5–95 %, y 26.8–53.0 % | centre-cropped (aspect preserved), alpha-faded on all four edges (14 % horizontally, 12 % vertically) so it dissolves into the paper — **no white frame** |
+| Illustration | x 5–95 %, y 26.8–53.0 % | centre-cropped (aspect preserved); the white ground of the bundled illustrations is turned transparent by a brightness-derived alpha matrix, then all four edges are alpha-faded (14 % horizontally, 12 % vertically) so the drawing dissolves into the paper — **no white frame** |
 | Ornament divider | y 55.2 % | rule 8–40 % and 60–92 %, crescent moon + two cloud curls at centre |
 | Solar day number | centre x 21 %, baseline y 66.2 %, size 18.5 % W | auto-shrinks to 34 % W; Playfair bold, ink |
 | Weekday | centre x 54.5 %, baseline y 60.6 %, 3.7 % W | bold ink |

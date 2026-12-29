@@ -62,7 +62,7 @@ Two points where the mockup is decorative rather than computable:
 | Mockup element | Asset used by the app |
 | --- | --- |
 | Parchment background | `assets/paper.jpg` (supplied archive) |
-| Daily illustration | `assets/art/ngay_<month>_<day>.jpg`, fallback `thang_<month>_<i>.jpg` |
+| Daily illustration | `assets/art/ngay_<month>_<day>.jpg`, fallback `thang_<month>_<i>.jpg` (bundled files are drawn on a white ground, so the renderer derives alpha from brightness to blend them into the parchment) |
 | Title / verse typeface | `fonts/Playfair.ttf`, `fonts/Playfair-Italic.ttf` |
 | Bold sans labels | `fonts/BeVietnamPro-Bold.ttf` |
 

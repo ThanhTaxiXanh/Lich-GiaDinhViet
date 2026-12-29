@@ -4,6 +4,9 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
+import android.graphics.ColorFilter
+import android.graphics.ColorMatrix
+import android.graphics.ColorMatrixColorFilter
 import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.PorterDuff
@@ -34,6 +37,22 @@ object WallpaperRenderer {
     private val rule = 0xFF8A6E4A.toInt()
     private val notePaper = 0xFFF2E3B6.toInt()
     private val sealPaper = 0xFFEADFC6.toInt()
+
+    /**
+     * The bundled illustrations are drawn on a white ground. Their alpha is
+     * derived from brightness so the white ground disappears and the drawing
+     * sinks into the parchment instead of sitting in a white block.
+     */
+    private val artworkBlendFilter: ColorFilter = ColorMatrixColorFilter(
+        ColorMatrix(
+            floatArrayOf(
+                1f, 0f, 0f, 0f, 0f,
+                0f, 1f, 0f, 0f, 0f,
+                0f, 0f, 1f, 0f, 0f,
+                -0.32f, -0.64f, -0.12f, 0f, 255f
+            )
+        )
+    )
 
     fun render(context: Context, date: LocalDate, events: List<FamilyEvent> = emptyList()): Bitmap {
         val bitmap = Bitmap.createBitmap(WIDTH, HEIGHT, Bitmap.Config.ARGB_8888)
@@ -198,7 +217,7 @@ object WallpaperRenderer {
         }
         val bitmap = loadBitmap(context, "art/$artwork") ?: return
         val layer = canvas.saveLayer(artRect, null)
-        drawCenterCrop(canvas, bitmap, artRect)
+        drawCenterCrop(canvas, bitmap, artRect, artworkBlendFilter)
         bitmap.recycle()
 
         // Fade the illustration into the parchment instead of framing it.
@@ -226,7 +245,7 @@ object WallpaperRenderer {
     }
 
     /** Draws [source] fitted into [dest] keeping its aspect ratio (centre crop). */
-    private fun drawCenterCrop(canvas: Canvas, source: Bitmap, dest: RectF) {
+    private fun drawCenterCrop(canvas: Canvas, source: Bitmap, dest: RectF, colorFilter: ColorFilter? = null) {
         val destRatio = dest.width() / dest.height()
         val sourceRatio = source.width.toFloat() / source.height.toFloat()
         val src: Rect
@@ -242,6 +261,7 @@ object WallpaperRenderer {
         canvas.drawBitmap(source, src, dest, Paint(Paint.ANTI_ALIAS_FLAG).apply {
             isFilterBitmap = true
             isDither = true
+            this.colorFilter = colorFilter
         })
     }
 
