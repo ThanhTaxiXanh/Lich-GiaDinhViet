@@ -311,3 +311,64 @@ internal fun CanChiToolScreen(onBack: () -> Unit) {
         }
     }
 }
+
+@Composable
+internal fun GoodDayToolScreen(onBack: () -> Unit) {
+    var dayText by rememberSaveable { mutableStateOf("") }
+    var monthText by rememberSaveable { mutableStateOf("") }
+    var yearText by rememberSaveable { mutableStateOf("") }
+
+    Page {
+        ToolBackRow(onBack)
+        Heading("Tra cứu ngày tốt")
+        Text(
+            "Nhập ngày dương lịch để xem ngày âm, Can Chi, Trực, ngày hoàng đạo hay hắc đạo và giờ hoàng đạo. " +
+                "Kết quả dùng đúng quy tắc Trực và giờ hoàng đạo của tờ lịch trong ứng dụng.",
+            color = Muted, fontSize = 12.sp
+        )
+        DateFields(
+            day = dayText, month = monthText, year = yearText,
+            onDay = { dayText = it }, onMonth = { monthText = it }, onYear = { yearText = it }
+        )
+        val day = dayText.toIntOrNull()
+        val month = monthText.toIntOrNull()
+        val year = yearText.toIntOrNull()
+        val date = if (day != null && month != null && year != null) {
+            DateTools.solarDate(day, month, year)
+        } else {
+            null
+        }
+        if (day == null || month == null || year == null) {
+            Text("Nhập đủ ngày, tháng, năm bằng bàn phím số.", color = Muted, fontSize = 12.sp)
+        } else if (date == null) {
+            Text("Ngày dương chưa hợp lệ. $RANGE_HINT", color = Red, fontSize = 12.sp)
+        } else {
+            val info = GoodDayLookup.forDate(date)
+            ResultCard(
+                "Ngày " + formatDate(date),
+                listOf(
+                    "Thứ" to VietnameseWeekdays.full(date),
+                    "Âm lịch" to formatLunar(info.lunar),
+                    "Can Chi ngày" to info.lunar.canChiDay,
+                    "Trực" to info.truc,
+                    "Đánh giá" to GoodDayLookup.qualityLabel(info.isHoangDao),
+                    "Tiết khí" to info.solarTerm,
+                    "Giờ hoàng đạo" to info.goodHours.joinToString(", ")
+                )
+            )
+            val next = GoodDayLookup.nextGoodDays(date, 4)
+            if (next.isNotEmpty()) {
+                ResultCard(
+                    "Ngày hoàng đạo sắp tới",
+                    next.map { goodDate ->
+                        val lunar = VietnameseLunarCalendar.fromSolar(goodDate)
+                        val truc = VietnameseAlmanac.truc(
+                            lunar.month, VietnameseLunarCalendar.dayChiIndex(goodDate)
+                        )
+                        ("Trực " + truc) to (VietnameseWeekdays.full(goodDate) + ", " + formatDate(goodDate))
+                    }
+                )
+            }
+        }
+    }
+}

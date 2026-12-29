@@ -225,7 +225,8 @@ private fun CalendarApp() {
                     onOpenDate = { date ->
                         monthTargetDate = date.toString()
                         selected = MainTab.MONTH.name
-                    }
+                    },
+                    onGoToEvents = { selected = MainTab.EVENTS.name }
                 )
             }
             if (renderingWallpaper || applyingWallpaper) {

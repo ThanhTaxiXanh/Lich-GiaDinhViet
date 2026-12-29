@@ -56,6 +56,18 @@
   their proportions stay intact, kept in a folder per event inside the app, shown as a thumbnail strip on
   the event card in the Events tab and inside the add/edit dialog, opened larger on tap with a delete
   button, and removed together with the event when the event is deleted.
+- Reminder time of day: a "Giờ nhắc trong ngày" card in Settings opens a 24-hour picker (07:00 by default).
+  The daily check defers itself to that hour when it wakes up earlier, then sends the day's event and
+  Rằm/mùng Một reminders in one pass; changing the time reschedules immediately, and every return to the
+  app runs the check again so a reminder missed while the phone was off is caught up for that day.
+- Lunar day-30 observances: a giỗ on the 30th lunar day is kept on the 29th (the last day of the month)
+  in years where that lunar month has only 29 days, both for the countdown, the daily marker and reminders.
+- Tiết khí now changes on the day the sun enters the term, as printed almanacs show it, instead of one day
+  later: the term of a date is decided from the longitude at local midnight at both ends of that date.
+- "Tra cứu ngày tốt" tool in Settings: enter a solar date to read its lunar date, Can Chi, Trực, hoàng đạo
+  or hắc đạo, tiết khí and giờ hoàng đạo, plus a short list of the next hoàng đạo days. It is built on the
+  same Trực and giờ hoàng đạo rules as the tờ lịch, so the tool and the calendar never disagree.
+- The "Mốc kỷ niệm gia đình" card now opens the Events tab instead of doing nothing.
 - Responsiveness and freshness pass: the app rolls "today" over at midnight (and after returning to the app
   the next day) instead of keeping the launch date; the lock-screen and shared calendar images are rendered
   off the main thread with a progress indicator and an error fallback; artwork, thumbnail and event-photo
@@ -76,7 +88,7 @@
   the lock-screen image.
 - In-app interface tests (Compose UI) and instrumented tests are not written yet.
 - Prayer texts still need a native-speaker proofread before release.
-- Settings cards still to build: "Tra cứu ngày tốt", "Lịch đỏ và ngày lễ", "Mốc kỷ niệm gia đình".
+- Settings cards still to build: none (all cards in the Settings tab open a working tool or switch).
 - Release signing remains for a later phase.
 - `docs/DemoGiaoDienj.mp4` has not been analysed (no video tool in this environment).
 - iOS shell retained, iOS CI paused.

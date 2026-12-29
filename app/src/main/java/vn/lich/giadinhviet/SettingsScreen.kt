@@ -37,7 +37,8 @@ internal fun SettingsScreen(
     context: Context,
     onWallpaper: () -> Unit,
     onEventsChanged: () -> Unit,
-    onOpenDate: (LocalDate) -> Unit
+    onOpenDate: (LocalDate) -> Unit,
+    onGoToEvents: () -> Unit
 ) {
     val preferences = remember(context) {
         context.getSharedPreferences("wallpaper_settings_v1", Context.MODE_PRIVATE)
@@ -66,6 +67,7 @@ internal fun SettingsScreen(
         "solar_lunar" -> SolarLunarToolScreen { openTool = null }
         "distance" -> DayDistanceToolScreen { openTool = null }
         "can_chi" -> CanChiToolScreen { openTool = null }
+        "good_days" -> GoodDayToolScreen { openTool = null }
         "backup" -> BackupScreen(onBack = { openTool = null }, onEventsChanged = onEventsChanged)
         "holidays" -> HolidayCalendarScreen(
             onBack = { openTool = null },
@@ -141,13 +143,21 @@ internal fun SettingsScreen(
                 "Tra Can Chi của một ngày và Can Chi của năm sinh.",
                 { openTool = "can_chi" }
             )
-            SettingCard("Tra cứu ngày tốt", "Công cụ được mở rộng trong các giai đoạn tiếp theo.", {})
+            SettingCard(
+                "Tra cứu ngày tốt",
+                "Xem ngày hoàng đạo hay hắc đạo, Trực, tiết khí, giờ hoàng đạo và các ngày hoàng đạo sắp tới.",
+                { openTool = "good_days" }
+            )
             SettingCard(
                 "Lịch đỏ và ngày lễ",
                 "Xem ngày lễ dương lịch và ngày lễ truyền thống theo âm lịch của từng tháng.",
                 { openTool = "holidays" }
             )
-            SettingCard("Mốc kỷ niệm gia đình", "Công cụ được mở rộng trong các giai đoạn tiếp theo.", {})
+            SettingCard(
+                "Mốc kỷ niệm gia đình",
+                "Sinh nhật, ngày giỗ và kỷ niệm của gia đình được quản lý trong tab Sự Kiện; chạm để mở.",
+                onGoToEvents
+            )
             WidgetSettingsCard(context)
             SettingCard(
                 "Sao lưu và quyền riêng tư",
