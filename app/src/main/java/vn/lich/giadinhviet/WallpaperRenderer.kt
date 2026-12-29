@@ -16,6 +16,7 @@ import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.Typeface
 import android.text.StaticLayout
+import android.text.TextPaint
 import android.text.TextUtils
 import java.io.File
 import java.io.InputStream
@@ -164,10 +165,14 @@ object WallpaperRenderer {
 
         // Sticky note: the family note of the day (when there is one), then upcoming events.
         val noteText = data.dayNote?.trim().orEmpty()
-        val events = if (noteText.isEmpty()) data.upcomingEvents.take(3) else data.upcomingEvents.take(2)
+        val noteEvents = if (noteText.isEmpty()) data.upcomingEvents.take(3) else data.upcomingEvents.take(2)
         val noteLeft = w * 0.07f + w * 0.014f
         val noteRight = w * 0.545f - w * 0.014f
-        val noteTextPaint = paint(w * 0.019f, ink, italicText = true, align = Paint.Align.LEFT)
+        val noteTextPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+            textSize = w * 0.019f
+            color = ink
+            typeface = italic
+        }
         val noteLayout = if (noteText.isEmpty()) null else StaticLayout.Builder.obtain(
             noteText,
             0,
@@ -180,7 +185,7 @@ object WallpaperRenderer {
             .setIncludePad(false)
             .build()
         val noteRows = noteLayout?.lineCount ?: 0
-        val rows = if (noteRows + events.size == 0) 1 else noteRows + events.size
+        val rows = if (noteRows + noteEvents.size == 0) 1 else noteRows + noteEvents.size
         val note = RectF(w * 0.07f, h * 0.752f, w * 0.545f, h * 0.752f + h * 0.020f + h * 0.0235f * rows)
         canvas.drawRoundRect(note, 8f, 8f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = notePaper })
         canvas.drawCircle(note.centerX(), note.top - 2f, w * 0.009f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = red })
@@ -196,11 +201,11 @@ object WallpaperRenderer {
 
         val daysPaint = paint(w * 0.020f, red, boldText = true, align = Paint.Align.RIGHT)
         val titlePaint = paint(w * 0.020f, ink, boldText = true, align = Paint.Align.LEFT)
-        if (events.isEmpty() && noteLayout == null) {
+        if (noteEvents.isEmpty() && noteLayout == null) {
             titlePaint.textSize = w * 0.017f
             canvas.drawText("Thêm sinh nhật, ngày giỗ, kỷ niệm", noteLeft, note.top + h * 0.023f, titlePaint)
         } else {
-            events.forEachIndexed { index, item ->
+            noteEvents.forEachIndexed { index, item ->
                 val baseline = rowTop + h * 0.0235f * index + h * 0.018f
                 val label = if (item.daysRemaining == 0L) "Hôm nay" else "${item.daysRemaining} ngày"
                 val labelWidth = daysPaint.measureText(label) + w * 0.012f
