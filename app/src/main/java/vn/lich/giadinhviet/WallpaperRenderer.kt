@@ -14,8 +14,8 @@ import java.util.Locale
 
 /**
  * Renders a high-resolution Vietnamese family calendar wallpaper.
- * Artwork and fonts are loaded from app/src/main/assets when the curated
- * asset pack is imported. The renderer remains functional without that pack.
+ * Artwork and fonts are optional assets; the renderer remains functional
+ * while the reference artwork pack is being reviewed and imported.
  */
 object WallpaperRenderer {
     private val paper = 0xFFF0DDB8.toInt()
@@ -25,36 +25,35 @@ object WallpaperRenderer {
     private val muted = 0xFF70583F.toInt()
     private val rule = 0xFF9B8058.toInt()
 
-    fun render(
-        context: Context,
-        date: LocalDate,
-        events: List<FamilyEvent> = emptyList()
-    ): Bitmap {
+    fun render(context: Context, date: LocalDate, events: List<FamilyEvent> = emptyList()): Bitmap {
         val bitmap = Bitmap.createBitmap(1080, 2400, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
         val full = Rect(0, 0, bitmap.width, bitmap.height)
 
         val paperBitmap = loadBitmap(context, "paper.jpg")
         if (paperBitmap != null) {
-            canvas.drawBitmap(paperBitmap, null, full, Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                isFilterBitmap = true
-            })
+            canvas.drawBitmap(paperBitmap, null, full, Paint(Paint.ANTI_ALIAS_FLAG).apply { isFilterBitmap = true })
             paperBitmap.recycle()
         } else {
             canvas.drawColor(paper)
         }
 
-        val overlay = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x42F8EBCF }
-        canvas.drawRect(0f, 0f, 1080f, 2400f, overlay)
-
-        val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xBFF8EBCF.toInt() }
-        canvas.drawRoundRect(RectF(34f, 34f, 1046f, 2366f), 24f, 24f, fill)
-        val border = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = rule
-            style = Paint.Style.STROKE
-            strokeWidth = 3f
-        }
-        canvas.drawRoundRect(RectF(56f, 56f, 1024f, 2344f), 18f, 18f, border)
+        canvas.drawRect(
+            0f, 0f, 1080f, 2400f,
+            Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x30F8EBCF }
+        )
+        canvas.drawRoundRect(
+            RectF(34f, 34f, 1046f, 2366f), 24f, 24f,
+            Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xBFF8EBCF.toInt() }
+        )
+        canvas.drawRoundRect(
+            RectF(56f, 56f, 1024f, 2344f), 18f, 18f,
+            Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = rule
+                style = Paint.Style.STROKE
+                strokeWidth = 3f
+            }
+        )
 
         val grain = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x1F785B35 }
         for (i in 0 until 260) {
@@ -94,8 +93,10 @@ object WallpaperRenderer {
         }
 
         fun line(y: Float) {
-            val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = rule; strokeWidth = 2.5f }
-            canvas.drawLine(90f, y, 990f, y, paint)
+            canvas.drawLine(
+                90f, y, 990f, y,
+                Paint(Paint.ANTI_ALIAS_FLAG).apply { color = rule; strokeWidth = 2.5f }
+            )
         }
 
         val lunar = VietnameseLunarCalendar.fromSolar(date)
@@ -113,18 +114,28 @@ object WallpaperRenderer {
             canvas.drawBitmap(
                 art,
                 null,
-                RectF(artPanel.left, artPanel.top, artPanel.right, artPanel.bottom),
+                artPanel,
                 Paint(Paint.ANTI_ALIAS_FLAG).apply {
                     isFilterBitmap = true
                     isDither = true
                 }
             )
             art.recycle()
+            canvas.drawRoundRect(
+                artPanel, 18f, 18f,
+                Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    color = 0x668A6D49
+                    style = Paint.Style.STROKE
+                    strokeWidth = 2f
+                }
+            )
         } else {
-            val artFill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFE6D2A9.toInt() }
-            canvas.drawRoundRect(artPanel, 22f, 22f, artFill)
+            canvas.drawRoundRect(
+                artPanel, 22f, 22f,
+                Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFE6D2A9.toInt() }
+            )
             text("TRANH MINH HỌA THEO NGÀY", 540f, 675f, 30f, muted, true)
-            text("Đang chờ tích hợp bộ tranh gốc", 540f, 725f, 23f, muted)
+            text("Kho tranh sẽ xuất hiện sau khi nhập tài nguyên", 540f, 725f, 22f, muted)
         }
 
         line(1090f)
@@ -166,21 +177,9 @@ object WallpaperRenderer {
     }
 
     private fun loadDailyArtwork(context: Context, date: LocalDate): Bitmap? {
-        val exact = "art/ngay_${date.monthValue}_${date.dayOfMonth}.jpg"
-        loadBitmap(context, exact)?.let { return it }
-
-        val special = when {
-            date.monthValue == 1 && date.dayOfMonth == 1 -> "art/nam_moi.jpg"
-            date.monthValue == 2 && date.dayOfMonth in 4..5 -> "art/banh_chung.jpg"
-            date.monthValue == 3 && date.dayOfMonth == 8 -> "art/phu_nu.jpg"
-            date.monthValue == 4 && date.dayOfMonth == 30 -> "art/thong_nhat.jpg"
-            date.monthValue == 5 && date.dayOfMonth == 1 -> "art/lao_dong.jpg"
-            date.monthValue == 6 && date.dayOfMonth in 1..2 -> "art/thieu_nhi.jpg"
-            date.monthValue == 9 && date.dayOfMonth == 2 -> "art/quoc_khanh.jpg"
-            date.monthValue == 12 && date.dayOfMonth == 24 -> "art/giang_sinh_1.jpg"
-            else -> "art/gia_dinh.jpg"
-        }
-        return loadBitmap(context, special)
+        val available = runCatching { context.assets.list("art")?.toList().orEmpty() }.getOrDefault(emptyList())
+        val selected = CalendarArtworkSelector.select(date, available) ?: return null
+        return loadBitmap(context, "art/$selected")
     }
 
     private fun loadBitmap(context: Context, path: String): Bitmap? =
