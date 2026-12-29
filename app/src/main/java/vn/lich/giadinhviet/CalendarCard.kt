@@ -8,6 +8,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
@@ -31,6 +32,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -116,24 +118,36 @@ internal fun CalendarCard(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = data.solar.dayOfMonth.toString(),
-                    color = Ink,
-                    fontSize = 68.sp,
-                    fontWeight = FontWeight.Bold,
-                    fontFamily = FontFamily.Serif,
-                    maxLines = 1,
+                // The day number shrinks to fit its column at any text size, so it never clips.
+                BoxWithConstraints(
                     modifier = Modifier.weight(0.30f),
-                    textAlign = TextAlign.Center
-                )
+                    contentAlignment = Alignment.Center
+                ) {
+                    val density = LocalDensity.current
+                    val dayText = data.solar.dayOfMonth.toString()
+                    val fittedPx = minOf(
+                        with(density) { maxWidth.toPx() } / (dayText.length * 0.62f),
+                        with(density) { 68.sp.toPx() }
+                    )
+                    Text(
+                        text = dayText,
+                        color = Ink,
+                        fontSize = with(density) { fittedPx.toSp() },
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = FontFamily.Serif,
+                        maxLines = 1,
+                        softWrap = false,
+                        textAlign = TextAlign.Center
+                    )
+                }
                 Column(modifier = Modifier.weight(0.44f)) {
-                    Text(data.weekday, color = Ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                    Text("Tháng ${data.solar.monthValue} năm ${data.solar.year}", color = Ink, fontSize = 12.sp)
+                    Text(data.weekday, color = Ink, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                    Text("Tháng ${data.solar.monthValue} năm ${data.solar.year}", color = Ink, fontSize = 12.sp, maxLines = 1)
                     Text(
                         "Âm lịch ${data.lunar.day}/${data.lunar.month}",
-                        color = Red, fontSize = 17.sp, fontWeight = FontWeight.Bold
+                        color = Red, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1
                     )
-                    Text("Năm ${data.lunar.canChiYear}", color = Muted, fontSize = 12.sp)
+                    Text("Năm ${data.lunar.canChiYear}", color = Muted, fontSize = 12.sp, maxLines = 1)
                 }
                 Column(
                     modifier = Modifier.weight(0.26f),

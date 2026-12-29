@@ -35,6 +35,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -98,19 +99,22 @@ internal fun MonthScreen(
                 Text(it, Modifier.weight(1f), textAlign = TextAlign.Center, color = Red, fontWeight = FontWeight.Bold)
             }
         }
+        // Cells grow with the text scale so the lunar line and the event dot never clip.
+        val cellHeight = 50.dp * LocalDensity.current.fontScale
+        val gridHeight = (cellHeight + 6.dp) * (cells.size / 7).toFloat()
         LazyVerticalGrid(
             columns = GridCells.Fixed(7),
-            modifier = Modifier.fillMaxWidth().height(350.dp),
+            modifier = Modifier.fillMaxWidth().height(gridHeight),
             userScrollEnabled = false
         ) {
             items(cells) { date ->
                 if (date == null) {
-                    Box(Modifier.padding(3.dp).height(48.dp))
+                    Box(Modifier.padding(3.dp).height(cellHeight))
                 } else {
                     val lunar = remember(date) { VietnameseLunarCalendar.fromSolar(date) }
                     val marked = remember(date, eventList) { eventList.any { EventRecurrence.occursOn(it, date) } }
                     Column(
-                        Modifier.padding(3.dp).height(48.dp).fillMaxWidth()
+                        Modifier.padding(3.dp).height(cellHeight).fillMaxWidth()
                             .background(
                                 if (date.toString() == selectedDate) Color(0xFFD9C18E)
                                 else if (date == today) Color(0xFFEBDDC0) else CardPaper,
@@ -121,9 +125,16 @@ internal fun MonthScreen(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center
                     ) {
-                        Text(date.dayOfMonth.toString(), color = if (date == today) Red else Ink, fontWeight = FontWeight.Bold)
-                        Text(lunar.day.toString(), color = Muted, fontSize = 9.sp)
-                        if (marked) Text("•", color = Red, fontSize = 10.sp, lineHeight = 10.sp)
+                        Text(
+                            date.dayOfMonth.toString(),
+                            color = if (date == today) Red else Ink,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 14.sp,
+                            lineHeight = 18.sp,
+                            maxLines = 1
+                        )
+                        Text(lunar.day.toString(), color = Muted, fontSize = 9.sp, lineHeight = 11.sp, maxLines = 1)
+                        if (marked) Text("•", color = Red, fontSize = 9.sp, lineHeight = 9.sp, maxLines = 1)
                     }
                 }
             }

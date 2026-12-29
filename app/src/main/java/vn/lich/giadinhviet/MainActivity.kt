@@ -28,7 +28,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
@@ -72,7 +71,7 @@ private enum class MainTab(val title: String) {
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { MaterialTheme { CalendarApp() } }
+        setContent { CalendarAppRoot() }
     }
 
     // Catch up a reminder that was missed while the phone was off or the app closed.
@@ -115,9 +114,28 @@ private fun rememberToday(): LocalDate {
     return today
 }
 
+@Composable
+private fun CalendarAppRoot() {
+    val context = LocalContext.current
+    val scaleStore = remember(context) { FontScaleStore(context) }
+    var fontScale by remember { mutableStateOf(scaleStore.option()) }
+    CalendarTheme(fontScale = fontScale.multiplier) {
+        CalendarApp(
+            fontScale = fontScale,
+            onFontScaleChange = { option ->
+                scaleStore.set(option)
+                fontScale = option
+            }
+        )
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun CalendarApp() {
+private fun CalendarApp(
+    fontScale: FontScaleOption,
+    onFontScaleChange: (FontScaleOption) -> Unit
+) {
     var selected by rememberSaveable { mutableStateOf(MainTab.TODAY.name) }
     val context = LocalContext.current
     val today = rememberToday()
@@ -245,6 +263,8 @@ private fun CalendarApp() {
                 MainTab.PRAYERS -> PrayersScreen()
                 MainTab.SETTINGS -> SettingsScreen(
                     context = context,
+                    fontScale = fontScale,
+                    onFontScaleChange = onFontScaleChange,
                     onWallpaper = ::showWallpaperPreview,
                     onEventsChanged = ::reloadEvents,
                     onOpenDate = { date ->

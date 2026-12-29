@@ -86,9 +86,20 @@
 - Picked pictures (per-day illustration and event photos) are decoded and re-encoded on a background
   dispatcher with an "Đang đọc ảnh…" note instead of on the UI thread, and the shared calendar PNG is
   compressed and written off the main thread with a ClipData grant on the share intent.
+- Lock-screen image rebuilt from the approved mockup: all-playfair type with drawn bold, left-aligned day
+  block with the red Can Chi seal beside it, gold moon ornament, multiply-blended artwork fading into the
+  paper, radial vignette and the sticky note with its shadow and pin (see `docs/LOCKSCREEN_DESIGN_SPEC.md`).
+- Material theme mapped onto the parchment palette (ink primary, seal-red tertiary, paper/card surfaces,
+  outline in gold-brown) and serif display/headline type, so switches, dialogs, text fields, chips, the
+  navigation bar and the progress bar use the same colours as the tờ lịch instead of the default purple.
+- "Cỡ chữ" setting at the top of the Settings tab (Chuẩn · Lớn · Rất lớn, multipliers 1 · 1.15 · 1.3): the
+  choice is stored on the device, applied on top of the system font scale to every screen at once, and the
+  month grid cells and the big solar day number of the tờ lịch resize with it so nothing clips; the
+  lock-screen and shared images keep their fixed design layout.
 - Unit tests for the calendar engine, almanac values, data provider, event recurrence, storage codec,
   prayer library, date tools, widget texts, backup format, share labels, artwork override rules, the
-  holiday calendar, the reminder planner, day notes, lunar-day reminders, event photos and the good-day tool.
+  holiday calendar, the reminder planner, day notes, lunar-day reminders, event photos, the good-day tool and
+  the text-size choices.
 - Documentation: project audit, reference analysis, lock-screen design spec, lunar validation, roadmap.
 
 ## Not verified / pending

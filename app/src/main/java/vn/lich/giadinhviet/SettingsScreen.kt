@@ -11,9 +11,11 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.OutlinedButton
@@ -35,6 +37,8 @@ import java.time.LocalDate
 @Composable
 internal fun SettingsScreen(
     context: Context,
+    fontScale: FontScaleOption,
+    onFontScaleChange: (FontScaleOption) -> Unit,
     onWallpaper: () -> Unit,
     onEventsChanged: () -> Unit,
     onOpenDate: (LocalDate) -> Unit,
@@ -78,6 +82,7 @@ internal fun SettingsScreen(
         )
         else -> Page {
             Heading("Cài đặt ứng dụng")
+            FontScaleCard(fontScale, onFontScaleChange)
             SettingCard("Ảnh lịch màn hình khóa", "Tạo ảnh và xem trước trước khi áp dụng.", onWallpaper)
 
             SwitchCard(
@@ -193,6 +198,45 @@ internal fun SettingCard(title: String, description: String, action: () -> Unit)
         Column(Modifier.padding(15.dp)) {
             Text(title, color = Ink, fontWeight = FontWeight.Bold)
             Text(description, color = Muted, fontSize = 12.sp)
+        }
+    }
+}
+
+@Composable
+private fun FontScaleCard(fontScale: FontScaleOption, onFontScaleChange: (FontScaleOption) -> Unit) {
+    Card(colors = CardDefaults.cardColors(containerColor = CardPaper)) {
+        Column(
+            Modifier.fillMaxWidth().padding(15.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text("Cỡ chữ", color = Ink, fontWeight = FontWeight.Bold)
+            Text(
+                "Áp dụng cho toàn bộ chữ trong ứng dụng. Ảnh màn hình khóa và ảnh chia sẻ giữ nguyên bố cục.",
+                color = Muted,
+                fontSize = 12.sp
+            )
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FontScaleRules.options.forEach { option ->
+                    val padding = PaddingValues(horizontal = 4.dp, vertical = 8.dp)
+                    if (option == fontScale) {
+                        Button(
+                            onClick = { onFontScaleChange(option) },
+                            modifier = Modifier.weight(1f),
+                            contentPadding = padding
+                        ) {
+                            Text(option.label, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                        }
+                    } else {
+                        OutlinedButton(
+                            onClick = { onFontScaleChange(option) },
+                            modifier = Modifier.weight(1f),
+                            contentPadding = padding
+                        ) {
+                            Text(option.label, color = Ink, fontSize = 13.sp, maxLines = 1)
+                        }
+                    }
+                }
+            }
         }
     }
 }
