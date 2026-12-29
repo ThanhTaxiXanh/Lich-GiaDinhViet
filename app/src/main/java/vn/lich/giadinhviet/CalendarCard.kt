@@ -21,8 +21,8 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -50,8 +50,9 @@ internal fun availableArtwork(context: Context): List<String> =
 @Composable
 private fun rememberArtworkBitmap(path: String?, source: ArtworkSource): ImageBitmap? {
     val context = LocalContext.current
-    val bitmap by produceState<ImageBitmap?>(null, path, source) {
-        value = if (path == null) null else withContext(Dispatchers.IO) {
+    val state = remember(path, source) { mutableStateOf<ImageBitmap?>(null) }
+    LaunchedEffect(path, source) {
+        state.value = if (path == null) null else withContext(Dispatchers.IO) {
             runCatching {
                 val open: () -> InputStream? = {
                     if (source == ArtworkSource.USER_FILE) {
@@ -69,7 +70,7 @@ private fun rememberArtworkBitmap(path: String?, source: ArtworkSource): ImageBi
             }.getOrNull()
         }
     }
-    return bitmap
+    return state.value
 }
 
 /**

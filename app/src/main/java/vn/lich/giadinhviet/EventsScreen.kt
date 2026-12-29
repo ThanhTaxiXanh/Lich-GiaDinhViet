@@ -38,10 +38,10 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -273,8 +273,9 @@ private fun EventPhotoStrip(
 @Composable
 private fun rememberPhotoBitmap(eventId: String, name: String, maxSize: Int): ImageBitmap? {
     val context = LocalContext.current
-    val bitmap by produceState<ImageBitmap?>(null, eventId, name, maxSize) {
-        value = withContext(Dispatchers.IO) {
+    val state = remember(eventId, name, maxSize) { mutableStateOf<ImageBitmap?>(null) }
+    LaunchedEffect(eventId, name, maxSize) {
+        state.value = withContext(Dispatchers.IO) {
             runCatching {
                 val file = EventPhotoStore(context).file(eventId, name)
                 if (!file.isFile) return@runCatching null
@@ -286,7 +287,7 @@ private fun rememberPhotoBitmap(eventId: String, name: String, maxSize: Int): Im
             }.getOrNull()
         }
     }
-    return bitmap
+    return state.value
 }
 
 @Composable

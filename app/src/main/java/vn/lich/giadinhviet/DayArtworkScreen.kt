@@ -30,9 +30,9 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -209,8 +209,9 @@ private fun ArtworkOptionCell(fileName: String, selected: Boolean, onClick: () -
 
 @Composable
 private fun rememberArtworkThumbnail(context: Context, fileName: String): ImageBitmap? {
-    val bitmap by produceState<ImageBitmap?>(null, fileName) {
-        value = withContext(Dispatchers.IO) {
+    val state = remember(context, fileName) { mutableStateOf<ImageBitmap?>(null) }
+    LaunchedEffect(context, fileName) {
+        state.value = withContext(Dispatchers.IO) {
             runCatching {
                 val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
                 context.assets.open("art/$fileName").use { BitmapFactory.decodeStream(it, null, bounds) }
@@ -221,5 +222,5 @@ private fun rememberArtworkThumbnail(context: Context, fileName: String): ImageB
             }.getOrNull()
         }
     }
-    return bitmap
+    return state.value
 }
