@@ -22,6 +22,23 @@ The script writes a SHA-256 manifest and provenance notice.
 ## Copyright and distribution gate
 The images were extracted from a reference application. Their copyright owner and redistribution rights have not been independently verified. Treat them as private development references only. Do not publish, distribute or ship them in a production APK until permission is confirmed or the assets are replaced with original/licensed artwork.
 
+## Committed asset pack (current state)
+
+The design archive is now committed under `app/src/main/assets/`, imported from `docs/assets.zip`
+by `scripts/import_calendar_assets.py`:
+
+| Asset | Count | Location | Used by |
+| --- | --- | --- | --- |
+| Daily illustrations `ngay_<month>_<day>.jpg` | 296 | `assets/art/` | `CalendarArtworkSelector` (exact day first) |
+| Month fallbacks `thang_<month>_<index>.jpg` | 48 | `assets/art/` | `CalendarArtworkSelector` (month fallback) |
+| Occasion illustrations (`tet_*`, `trung_thu_*`, `ram_*`, `vu_lan`, `ong_tao`, …) | 28 | `assets/art/` | deterministic fallback pool |
+| Paper texture | 1 | `assets/paper.jpg` | background of the lock-screen image |
+| Typefaces + licence texts | 3 + 2 | `assets/fonts/` | Playfair (regular/italic), Be Vietnam Pro Bold; OFL texts retained |
+| Utility icons | 9 | `assets/icons/` | reserved for the Settings utilities (not shown yet) |
+
+Unused today: the nine utility icons; no duplicate artwork filenames were found. The archive's
+`.DS_Store` / `__MACOSX` entries were skipped by the importer.
+
 ## Validation checklist
 - Confirm image count and SHA-256 manifest.
 - Visually inspect representative images on the 1080×2400 wallpaper canvas.
