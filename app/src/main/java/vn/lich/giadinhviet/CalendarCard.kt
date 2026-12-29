@@ -21,6 +21,8 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -35,6 +37,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.InputStream
 
@@ -46,23 +50,26 @@ internal fun availableArtwork(context: Context): List<String> =
 @Composable
 private fun rememberArtworkBitmap(path: String?, source: ArtworkSource): ImageBitmap? {
     val context = LocalContext.current
-    return remember(path, source) {
-        if (path == null) null else runCatching {
-            val open: () -> InputStream? = {
-                if (source == ArtworkSource.USER_FILE) {
-                    val file = File(File(context.filesDir, ArtworkOverrideRules.DIRECTORY), path)
-                    if (file.isFile) file.inputStream() else null
-                } else {
-                    context.assets.open("art/$path")
+    val bitmap by produceState<ImageBitmap?>(null, path, source) {
+        value = if (path == null) null else withContext(Dispatchers.IO) {
+            runCatching {
+                val open: () -> InputStream? = {
+                    if (source == ArtworkSource.USER_FILE) {
+                        val file = File(File(context.filesDir, ArtworkOverrideRules.DIRECTORY), path)
+                        if (file.isFile) file.inputStream() else null
+                    } else {
+                        context.assets.open("art/$path")
+                    }
                 }
-            }
-            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-            open()?.use { BitmapFactory.decodeStream(it, null, bounds) }
-            val sample = ArtworkOverrideRules.sampleSizeFor(bounds.outWidth, bounds.outHeight, 1000)
-            val options = BitmapFactory.Options().apply { inSampleSize = sample }
-            open()?.use { BitmapFactory.decodeStream(it, null, options) }?.asImageBitmap()
-        }.getOrNull()
+                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                open()?.use { BitmapFactory.decodeStream(it, null, bounds) }
+                val sample = ArtworkOverrideRules.sampleSizeFor(bounds.outWidth, bounds.outHeight, 1000)
+                val options = BitmapFactory.Options().apply { inSampleSize = sample }
+                open()?.use { BitmapFactory.decodeStream(it, null, options) }?.asImageBitmap()
+            }.getOrNull()
+        }
     }
+    return bitmap
 }
 
 /**

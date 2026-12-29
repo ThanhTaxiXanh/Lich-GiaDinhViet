@@ -28,6 +28,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -38,6 +39,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.time.YearMonth
 
@@ -72,6 +76,8 @@ internal fun MonthScreen(
     var editingNoteDate by remember { mutableStateOf<LocalDate?>(null) }
     var shareDate by remember { mutableStateOf<LocalDate?>(null) }
     var shareBitmap by remember { mutableStateOf<Bitmap?>(null) }
+    var renderingShare by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
 
     Page {
         Row(
@@ -144,13 +150,34 @@ internal fun MonthScreen(
         }
         OutlinedButton(
             onClick = {
-                shareDate = picked
-                shareBitmap = WallpaperRenderer.render(context, picked, eventList)
+                if (!renderingShare) {
+                    renderingShare = true
+                    scope.launch {
+                        val rendered = withContext(Dispatchers.Default) {
+                            runCatching { WallpaperRenderer.render(context, picked, eventList) }.getOrNull()
+                        }
+                        renderingShare = false
+                        if (rendered != null) {
+                            shareDate = picked
+                            shareBitmap = rendered
+                        } else {
+                            Toast.makeText(
+                                context,
+                                "Không tạo được ảnh tờ lịch. Hãy thử lại.",
+                                Toast.LENGTH_LONG
+                            ).show()
+                        }
+                    }
+                }
             },
             modifier = Modifier.fillMaxWidth()
         ) {
             Icon(Icons.Default.Share, contentDescription = null)
-            Text("Chia sẻ tờ lịch ngày đã chọn", Modifier.padding(start = 6.dp), fontSize = 13.sp)
+            Text(
+                if (renderingShare) "Đang tạo ảnh tờ lịch…" else "Chia sẻ tờ lịch ngày đã chọn",
+                Modifier.padding(start = 6.dp),
+                fontSize = 13.sp
+            )
         }
         if (data.eventsToday.isEmpty()) {
             Text("Chưa có sự kiện trong ngày này.", color = Muted)

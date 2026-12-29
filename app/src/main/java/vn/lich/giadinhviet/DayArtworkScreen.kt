@@ -32,6 +32,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -44,6 +45,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.time.LocalDate
 
 /**
@@ -205,14 +208,18 @@ private fun ArtworkOptionCell(fileName: String, selected: Boolean, onClick: () -
 }
 
 @Composable
-private fun rememberArtworkThumbnail(context: Context, fileName: String): ImageBitmap? =
-    remember(fileName) {
-        runCatching {
-            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-            context.assets.open("art/$fileName").use { BitmapFactory.decodeStream(it, null, bounds) }
-            val sample = ArtworkOverrideRules.sampleSizeFor(bounds.outWidth, bounds.outHeight, 320)
-            val options = BitmapFactory.Options().apply { inSampleSize = sample }
-            context.assets.open("art/$fileName").use { BitmapFactory.decodeStream(it, null, options) }
-                ?.asImageBitmap()
-        }.getOrNull()
+private fun rememberArtworkThumbnail(context: Context, fileName: String): ImageBitmap? {
+    val bitmap by produceState<ImageBitmap?>(null, fileName) {
+        value = withContext(Dispatchers.IO) {
+            runCatching {
+                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                context.assets.open("art/$fileName").use { BitmapFactory.decodeStream(it, null, bounds) }
+                val sample = ArtworkOverrideRules.sampleSizeFor(bounds.outWidth, bounds.outHeight, 320)
+                val options = BitmapFactory.Options().apply { inSampleSize = sample }
+                context.assets.open("art/$fileName").use { BitmapFactory.decodeStream(it, null, options) }
+                    ?.asImageBitmap()
+            }.getOrNull()
+        }
     }
+    return bitmap
+}

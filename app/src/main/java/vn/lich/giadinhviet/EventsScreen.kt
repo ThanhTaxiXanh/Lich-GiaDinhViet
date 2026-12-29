@@ -41,6 +41,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -55,6 +56,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.util.UUID
 
@@ -269,17 +272,20 @@ private fun EventPhotoStrip(
 @Composable
 private fun rememberPhotoBitmap(eventId: String, name: String, maxSize: Int): ImageBitmap? {
     val context = LocalContext.current
-    return remember(eventId, name, maxSize) {
-        runCatching {
-            val file = EventPhotoStore(context).file(eventId, name)
-            if (!file.isFile) return@runCatching null
-            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-            file.inputStream().use { BitmapFactory.decodeStream(it, null, bounds) }
-            val sample = EventPhotoRules.sampleSizeFor(bounds.outWidth, bounds.outHeight, maxSize)
-            val options = BitmapFactory.Options().apply { inSampleSize = sample }
-            file.inputStream().use { BitmapFactory.decodeStream(it, null, options) }?.asImageBitmap()
-        }.getOrNull()
+    val bitmap by produceState<ImageBitmap?>(null, eventId, name, maxSize) {
+        value = withContext(Dispatchers.IO) {
+            runCatching {
+                val file = EventPhotoStore(context).file(eventId, name)
+                if (!file.isFile) return@runCatching null
+                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                file.inputStream().use { BitmapFactory.decodeStream(it, null, bounds) }
+                val sample = EventPhotoRules.sampleSizeFor(bounds.outWidth, bounds.outHeight, maxSize)
+                val options = BitmapFactory.Options().apply { inSampleSize = sample }
+                file.inputStream().use { BitmapFactory.decodeStream(it, null, options) }?.asImageBitmap()
+            }.getOrNull()
+        }
     }
+    return bitmap
 }
 
 @Composable

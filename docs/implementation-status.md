@@ -56,6 +56,10 @@
   their proportions stay intact, kept in a folder per event inside the app, shown as a thumbnail strip on
   the event card in the Events tab and inside the add/edit dialog, opened larger on tap with a delete
   button, and removed together with the event when the event is deleted.
+- Responsiveness and freshness pass: the app rolls "today" over at midnight (and after returning to the app
+  the next day) instead of keeping the launch date; the lock-screen and shared calendar images are rendered
+  off the main thread with a progress indicator and an error fallback; artwork, thumbnail and event-photo
+  decoding runs on a background dispatcher so scrolling and opening the calendar no longer blocks the UI.
 - Unit tests for the calendar engine, almanac values, data provider, event recurrence, storage codec,
   prayer library, date tools, widget texts, backup format, share labels, artwork override rules, the
   holiday calendar, the reminder planner, day notes, lunar-day reminders and event photos.

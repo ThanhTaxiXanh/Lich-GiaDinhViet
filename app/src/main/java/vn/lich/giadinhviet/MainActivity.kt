@@ -22,6 +22,7 @@ import androidx.compose.material.icons.filled.Today
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -31,12 +32,15 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -44,7 +48,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.time.LocalDate
+import java.time.LocalDateTime
 
 private enum class MainTab(val title: String) {
     TODAY("Hôm Nay"),
@@ -61,19 +70,50 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+/**
+ * Today's date that rolls over at midnight (and when the app returns to the
+ * foreground after midnight), so an app left open never shows yesterday.
+ */
+@Composable
+private fun rememberToday(): LocalDate {
+    var today by remember { mutableStateOf(LocalDate.now()) }
+    LaunchedEffect(today) {
+        val waitMillis = DayRollover.millisUntilNextMidnight(LocalDateTime.now())
+        delay(waitMillis + 500L)
+        today = LocalDate.now()
+    }
+    return today
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun CalendarApp() {
     var selected by rememberSaveable { mutableStateOf(MainTab.TODAY.name) }
     val context = LocalContext.current
-    val today = remember { LocalDate.now() }
+    val today = rememberToday()
     val store = remember { EventStore(context) }
     val events = remember { mutableStateListOf<FamilyEvent>().also { it.addAll(store.readAll()) } }
     var previewBitmap by remember { mutableStateOf<android.graphics.Bitmap?>(null) }
     var monthTargetDate by rememberSaveable { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
+    var renderingWallpaper by remember { mutableStateOf(false) }
 
     fun showWallpaperPreview() {
-        previewBitmap = WallpaperRenderer.render(context, today, events.toList())
+        if (renderingWallpaper) return
+        renderingWallpaper = true
+        val snapshot = events.toList()
+        val dateSnapshot = today
+        scope.launch {
+            val rendered = withContext(Dispatchers.Default) {
+                runCatching { WallpaperRenderer.render(context, dateSnapshot, snapshot) }.getOrNull()
+            }
+            renderingWallpaper = false
+            if (rendered != null) {
+                previewBitmap = rendered
+            } else {
+                Toast.makeText(context, "Không tạo được ảnh lịch. Hãy thử lại.", Toast.LENGTH_LONG).show()
+            }
+        }
     }
 
     fun reloadEvents() {
@@ -170,6 +210,11 @@ private fun CalendarApp() {
                         monthTargetDate = date.toString()
                         selected = MainTab.MONTH.name
                     }
+                )
+            }
+            if (renderingWallpaper) {
+                LinearProgressIndicator(
+                    modifier = Modifier.fillMaxWidth().align(Alignment.TopCenter)
                 )
             }
         }

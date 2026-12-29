@@ -24,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -33,6 +34,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 
@@ -69,7 +73,9 @@ internal fun TodayScreen(
     }
     var fullscreen by remember { mutableStateOf(false) }
     var shareBitmap by remember { mutableStateOf<Bitmap?>(null) }
+    var renderingShare by remember { mutableStateOf(false) }
     var pickingArtwork by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
 
     if (pickingArtwork) {
         DayArtworkScreen(
@@ -94,11 +100,34 @@ internal fun TodayScreen(
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             OutlinedButton(
-                onClick = { shareBitmap = WallpaperRenderer.render(context, date, eventList) },
+                onClick = {
+                    if (!renderingShare) {
+                        renderingShare = true
+                        scope.launch {
+                            val rendered = withContext(Dispatchers.Default) {
+                                runCatching { WallpaperRenderer.render(context, date, eventList) }.getOrNull()
+                            }
+                            renderingShare = false
+                            if (rendered != null) {
+                                shareBitmap = rendered
+                            } else {
+                                Toast.makeText(
+                                    context,
+                                    "Không tạo được ảnh tờ lịch. Hãy thử lại.",
+                                    Toast.LENGTH_LONG
+                                ).show()
+                            }
+                        }
+                    }
+                },
                 modifier = Modifier.weight(1f)
             ) {
                 Icon(Icons.Default.Share, contentDescription = null)
-                Text("Chia sẻ", Modifier.padding(start = 6.dp), fontSize = 13.sp)
+                Text(
+                    if (renderingShare) "Đang tạo…" else "Chia sẻ",
+                    Modifier.padding(start = 6.dp),
+                    fontSize = 13.sp
+                )
             }
             OutlinedButton(
                 onClick = { pickingArtwork = true },
