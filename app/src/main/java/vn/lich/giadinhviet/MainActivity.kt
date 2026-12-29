@@ -198,6 +198,7 @@ private fun CalendarApp() {
                     onOpenHandled = { monthTargetDate = null }
                 )
                 MainTab.EVENTS -> EventsScreen(
+                    today = today,
                     events = events,
                     onAdd = { event ->
                         store.add(event)

@@ -64,12 +64,12 @@ import java.util.UUID
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun EventsScreen(
+    today: LocalDate,
     events: List<FamilyEvent>,
     onAdd: (FamilyEvent) -> Unit,
     onUpdate: (FamilyEvent) -> Unit,
     onDelete: (FamilyEvent) -> Unit
 ) {
-    val today = remember { LocalDate.now() }
     val context = LocalContext.current
     var query by rememberSaveable { mutableStateOf("") }
     var filter by rememberSaveable { mutableStateOf("Tất cả") }
@@ -141,6 +141,7 @@ internal fun EventsScreen(
     if (creating) {
         EventEditorDialog(
             initial = null,
+            today = today,
             onDismiss = { creating = false },
             onSave = { event -> onAdd(event); creating = false }
         )
@@ -149,6 +150,7 @@ internal fun EventsScreen(
         key(event.id) {
             EventEditorDialog(
                 initial = event,
+                today = today,
                 onDismiss = { editing = null },
                 onSave = { updated -> onUpdate(updated); editing = null }
             )
@@ -323,11 +325,11 @@ private fun EventPhotoViewerDialog(
 @Composable
 private fun EventEditorDialog(
     initial: FamilyEvent?,
+    today: LocalDate,
     onDismiss: () -> Unit,
     onSave: (FamilyEvent) -> Unit
 ) {
-    val today = remember { LocalDate.now() }
-    val lunarNow = remember { VietnameseLunarCalendar.fromSolar(today) }
+    val lunarNow = remember(today) { VietnameseLunarCalendar.fromSolar(today) }
     val initialLunar = remember(initial) { initial?.let { EventRecurrence.lunarDayMonth(it) } }
     val milestoneOptions = remember(initial) {
         (listOf(30, 14, 7, 3, 1, 0) + (initial?.remindDays ?: emptyList()))
