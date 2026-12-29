@@ -3,6 +3,7 @@ package vn.lich.giadinhviet
 import android.app.WallpaperManager
 import android.os.Bundle
 import android.widget.Toast
+import android.content.Context
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.Image
@@ -111,7 +112,7 @@ private fun CalendarApp() {
                     events.add(event)
                 }
                 MainTab.PRAYERS -> PrayersScreen()
-                MainTab.SETTINGS -> SettingsScreen(::showWallpaperPreview)
+                MainTab.SETTINGS -> SettingsScreen(context, ::showWallpaperPreview)
             }
         }
     }
@@ -309,11 +310,37 @@ private fun PrayersScreen() {
 }
 
 @Composable
-private fun SettingsScreen(onWallpaper: () -> Unit) {
+private fun SettingsScreen(context: Context, onWallpaper: () -> Unit) {
     val utilities = listOf("Đổi ngày Âm ↔ Dương", "Tra cứu ngày tốt", "Khoảng cách giữa hai ngày", "Xem Can Chi / tuổi", "Lịch đỏ và ngày lễ", "Mốc kỷ niệm gia đình")
+    val preferences = remember(context) { context.getSharedPreferences("wallpaper_settings_v1", Context.MODE_PRIVATE) }
+    var autoUpdate by remember { mutableStateOf(preferences.getBoolean("auto_update_enabled", false)) }
     Page {
         Heading("Cài đặt ứng dụng")
-        SettingCard("Ảnh lịch màn hình khóa", "Chọn ảnh, xem trước và cập nhật hình nền theo ngày.", onWallpaper)
+        SettingCard("Ảnh lịch màn hình khóa", "Tạo ảnh và xem trước trước khi áp dụng.", onWallpaper)
+        Card(colors = CardDefaults.cardColors(containerColor = CardPaper)) {
+            Row(
+                Modifier.fillMaxWidth().padding(15.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text("Tự động cập nhật ảnh lịch", color = Ink, fontWeight = FontWeight.Bold)
+                    Text(
+                        "Cập nhật khi sang ngày mới, khởi động lại hoặc thay đổi ngày/múi giờ. Chỉ hoạt động sau khi bạn bật.",
+                        color = Muted,
+                        fontSize = 12.sp
+                    )
+                }
+                Switch(
+                    checked = autoUpdate,
+                    onCheckedChange = { enabled ->
+                        autoUpdate = enabled
+                        preferences.edit().putBoolean("auto_update_enabled", enabled).apply()
+                        if (enabled) CalendarRefreshScheduler.enable(context)
+                        else CalendarRefreshScheduler.disable(context)
+                    }
+                )
+            }
+        }
         Heading("Tiện ích")
         utilities.forEach { SettingCard(it, "Công cụ được mở rộng trong các giai đoạn tiếp theo.", {}) }
         SettingCard("Widget màn hình chính", "Hướng dẫn thêm widget từ launcher; khả năng hiển thị tùy thiết bị.", {})
