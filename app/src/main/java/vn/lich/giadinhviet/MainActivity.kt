@@ -61,7 +61,7 @@ private fun CalendarApp() {
     val events = remember { mutableStateListOf<FamilyEvent>().also { it.addAll(store.readAll()) } }
     var previewBitmap by remember { mutableStateOf<android.graphics.Bitmap?>(null) }
     fun showWallpaperPreview() {
-        previewBitmap = WallpaperRenderer.render(today, events.toList())
+        previewBitmap = WallpaperRenderer.render(context, today, events.toList())
     }
     fun applyWallpaper(bitmap: android.graphics.Bitmap) {
         try {
