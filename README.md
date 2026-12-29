@@ -21,12 +21,21 @@ APK: `app/build/outputs/apk/debug/app-debug.apk`.
 
 ## Android-first roadmap
 
-1. Verify Vietnamese lunar conversion against authoritative test vectors, including leap months and solar terms.
-2. Rebuild the lock-screen calendar renderer to match the supplied parchment layout, typography, lunar information, and family countdowns.
-3. Add user-controlled wallpaper preview/apply and opt-in daily refresh with WorkManager plus boot/date/time/time-zone handling (implemented in the current Android branch; OEM background restrictions still require device validation).
-4. Build the five-tab experience and complete local family-event persistence and reminders.
-5. Add Android home-screen widgets and notification controls inside **Cài Đặt**.
-6. Run Xiaomi/Redmi/POCO Android 13+ device acceptance tests.
+1. Vietnamese lunar conversion verified against reference vectors, including leap months ~~and solar terms~~ (see `docs/LUNAR_CALENDAR_VALIDATION.md`).
+2. Lock-screen calendar renderer rebuilt to the supplied parchment layout, typography, lunar information and family countdowns (`docs/LOCKSCREEN_DESIGN_SPEC.md`).
+3. Lock-screen wallpaper preview/apply and opt-in daily refresh with WorkManager plus boot/date/time/time-zone handling (OEM background restrictions still require device validation).
+4. Five-tab experience: Today and Month show the shared tờ lịch card, Events manage typed/lunar/repeating family events, Settings holds wallpaper and reminder controls. Prayer text is still pending.
+5. Event reminders: opt-in daily check, Android 13 notification permission, one notification per occurrence.
+6. Next: verified prayer text, Settings utilities, home-screen widget, backup/restore, image sharing, then Xiaomi/Redmi/POCO Android 13 acceptance.
+
+## Documentation
+
+- `docs/PROJECT_AUDIT.md` — repository audit and gap list
+- `docs/REFERENCE_ANALYSIS.md` — analysis of the supplied reference images
+- `docs/LOCKSCREEN_DESIGN_SPEC.md` — lock-screen and tờ lịch design specification
+- `docs/LUNAR_CALENDAR_VALIDATION.md` — lunar engine validation vectors and limits
+- `docs/IMPLEMENTATION_ROADMAP.md` — phased plan with acceptance criteria
+- `docs/implementation-status.md` — current status, verified and pending items
 
 ## Wallpaper
 

@@ -204,7 +204,7 @@ object WallpaperRenderer {
         // Fade the illustration into the parchment instead of framing it.
         val horizontal = LinearGradient(
             artRect.left, 0f, artRect.right, 0f,
-            intArrayOf(0x00FFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0x00FFFFFF),
+            intArrayOf(0x00FFFFFF, 0xFFFFFFFF.toInt(), 0xFFFFFFFF.toInt(), 0x00FFFFFF),
             floatArrayOf(0f, 0.14f, 0.86f, 1f),
             Shader.TileMode.CLAMP
         )
@@ -214,7 +214,7 @@ object WallpaperRenderer {
         })
         val vertical = LinearGradient(
             0f, artRect.top, 0f, artRect.bottom,
-            intArrayOf(0x00FFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0x00FFFFFF),
+            intArrayOf(0x00FFFFFF, 0xFFFFFFFF.toInt(), 0xFFFFFFFF.toInt(), 0x00FFFFFF),
             floatArrayOf(0f, 0.12f, 0.86f, 1f),
             Shader.TileMode.CLAMP
         )

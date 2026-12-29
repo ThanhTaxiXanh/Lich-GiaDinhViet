@@ -75,7 +75,8 @@ Priority scale from the master brief: P0 (required to work), P1 (important), P2 
 - The design reference is an iOS lock-screen mockup; the Android renderer reproduces its layout, font hierarchy
   and colour direction, but Android lock-screen clock/notification geometry differs per OEM (Xiaomi/MIUI).
   Device verification on Android 13 is still required.
-- `assets.zip` is not part of the APK unless CI imports it; the local working tree has no artwork.
+- The artwork pack is now committed under `app/src/main/assets/` (372 JPEGs, 3 typefaces, `paper.jpg`),
+  so the release APK no longer depends on a CI import step; rotation/downsizing is handled at decode time.
 - Hoàng đạo/hắc đạo follows the 12 Trực cycle; almanacs using another school may differ on individual days.
 - The demo video `docs/DemoGiaoDienj.mp4` could not be decoded with the tools available in this chat
   (no video player) — it is marked **NOT TESTED** in `docs/REFERENCE_ANALYSIS.md`.

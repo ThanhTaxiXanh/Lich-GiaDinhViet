@@ -267,7 +267,8 @@ private fun EventEditorDialog(
                     }
                     val preview = lunarPreview(lunarDayText, lunarMonthText, lunarNow.year)
                     Text(
-                        preview ?: "Nhập ngày và tháng âm lịch hợp lệ.",
+                        preview?.let { "Dương lịch: ${it.dayOfMonth}/${it.monthValue}/${it.year}" }
+                            ?: "Nhập ngày và tháng âm lịch hợp lệ.",
                         color = if (preview == null) Muted else Red,
                         fontSize = 12.sp
                     )

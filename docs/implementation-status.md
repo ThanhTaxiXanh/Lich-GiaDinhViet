@@ -24,8 +24,8 @@
 - CI result for this change set (see the workflow run for the pushed commit).
 - Physical Xiaomi/Redmi/POCO Android 13 checks: wallpaper apply, MIUI background restrictions,
   automatic refresh after reboot, notification delivery, overall visual match of the lock-screen image.
-- Rendering of `paper.jpg` / artwork / fonts is only exercised with the asset pack CI imports;
-  the local working tree carries no artwork.
+- Rendering of `paper.jpg`, artwork and fonts is exercised with the asset pack committed under
+  `app/src/main/assets/` (372 JPEG illustrations, 3 typefaces, paper texture); no artwork is fetched at runtime.
 - In-app interface tests (Compose UI) and instrumented tests are not written yet.
 - Prayer texts, Settings utilities (Âm ↔ Dương converter, day distance, Can Chi lookup), widgets,
   backup/restore and release signing remain for later phases.
