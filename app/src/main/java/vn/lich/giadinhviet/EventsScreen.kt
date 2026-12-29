@@ -43,6 +43,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -57,6 +58,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.util.UUID
@@ -356,14 +358,20 @@ private fun EventEditorDialog(
     val eventId = remember { initial?.id ?: UUID.randomUUID().toString() }
     var photos by remember { mutableStateOf(initial?.photos ?: emptyList()) }
     var viewingPhotoName by remember { mutableStateOf<String?>(null) }
+    var importingPhoto by remember { mutableStateOf(false) }
+    val photoScope = rememberCoroutineScope()
     val pickPhoto = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
-        val name = photoStore.importFromUri(eventId, uri)
-        if (name == null) {
-            error = "Không đọc được ảnh đã chọn. Hãy thử ảnh khác."
-        } else {
-            photos = photos + name
-            error = null
+        importingPhoto = true
+        photoScope.launch {
+            val name = withContext(Dispatchers.IO) { photoStore.importFromUri(eventId, uri) }
+            importingPhoto = false
+            if (name == null) {
+                error = "Không đọc được ảnh đã chọn. Hãy thử ảnh khác."
+            } else {
+                photos = photos + name
+                error = null
+            }
         }
     }
 
@@ -485,10 +493,10 @@ private fun EventEditorDialog(
                     Text("Chưa có ảnh nào cho sự kiện này.", color = Muted, fontSize = 11.sp)
                 }
                 OutlinedButton(
-                    onClick = { pickPhoto.launch("image/*") },
+                    onClick = { if (!importingPhoto) pickPhoto.launch("image/*") },
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text("Thêm ảnh", fontSize = 13.sp)
+                    Text(if (importingPhoto) "Đang đọc ảnh…" else "Thêm ảnh", fontSize = 13.sp)
                 }
                 OutlinedButton(
                     onClick = {

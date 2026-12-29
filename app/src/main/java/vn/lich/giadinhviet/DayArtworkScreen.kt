@@ -34,6 +34,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -46,6 +47,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
 
@@ -70,18 +72,25 @@ internal fun DayArtworkScreen(
     var selectedCustom by remember { mutableStateOf(store.customFor(date)) }
     var notice by remember { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
+    var importing by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
 
     val pickImage = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
-        val imported = store.importFromUri(date, uri)
-        if (imported == null) {
-            error = "Không đọc được ảnh đã chọn. Hãy thử ảnh khác."
-            notice = null
-        } else {
-            selectedCustom = imported
-            selectedBundled = null
-            notice = "Đã lấy ảnh từ máy. Chạm \"Dùng ảnh này\" để áp dụng cho ngày này."
-            error = null
+        importing = true
+        scope.launch {
+            // Decoding and re-encoding the picked picture can take a moment; keep it off the UI thread.
+            val imported = withContext(Dispatchers.IO) { store.importFromUri(date, uri) }
+            importing = false
+            if (imported == null) {
+                error = "Không đọc được ảnh đã chọn. Hãy thử ảnh khác."
+                notice = null
+            } else {
+                selectedCustom = imported
+                selectedBundled = null
+                notice = "Đã lấy ảnh từ máy. Chạm \"Dùng ảnh này\" để áp dụng cho ngày này."
+                error = null
+            }
         }
     }
 
@@ -134,12 +143,13 @@ internal fun DayArtworkScreen(
                     Modifier.fillMaxWidth()
                         .clip(RoundedCornerShape(14.dp))
                         .background(CardPaper)
-                        .clickable { pickImage.launch("image/*") }
+                        .clickable { if (!importing) pickImage.launch("image/*") }
                         .padding(15.dp)
                 ) {
                     Text("Chọn ảnh trong máy", color = Ink, fontWeight = FontWeight.Bold)
                     Text(
-                        "Ảnh được lưu riêng cho ngày này và giữ nguyên tỷ lệ khi hiển thị.",
+                        if (importing) "Đang đọc ảnh đã chọn…"
+                        else "Ảnh được lưu riêng cho ngày này và giữ nguyên tỷ lệ khi hiển thị.",
                         color = Muted, fontSize = 12.sp
                     )
                 }
@@ -149,6 +159,7 @@ internal fun DayArtworkScreen(
 
                 OutlinedButton(
                     onClick = {
+                        if (importing) return@OutlinedButton
                         val custom = selectedCustom
                         val bundledChoice = selectedBundled
                         when {
