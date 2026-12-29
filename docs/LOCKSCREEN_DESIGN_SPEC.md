@@ -19,38 +19,41 @@ same `CalendarDateData` from `CalendarDataProvider`; neither computes a date on 
 
 | Token | Value | Use |
 | --- | --- | --- |
-| Parchment | `paper.jpg` supplied texture; fallback `#D8C2A0` | background |
-| Vignette | `#A08560` at 20 % alpha, top and bottom | depth, keeps the clock readable |
-| Ink (navy) | `#17324E` | solar day number, weekday, month, verse, hours |
-| Seal red | `#9F2B21` | lunar line, Can Chi seal, Tết countdown, event countdown, pin |
-| Muted brown | `#6B563E` | lunar year, hoàng đạo label |
-| Rule | `#8A6E4A` at 2.5 px | dividers |
-| Sticky note | `#F2E3B6` | family-event note |
-| Seal paper | `#EADFC6` with 5 px red border | Can Chi seal |
+| Parchment | `paper.jpg` supplied texture; fallback `#D3B98E` | background |
+| Warm wash | `#E7C27D` at 9 % alpha over the paper | unifies the texture |
+| Vignette | radial, transparent centre → `#33200C` at 30 % alpha at the edges (radius 62 % H, centre 50 % W / 44 % H) | keeps the clock readable, frames the sheet |
+| Ink (navy) | `#1E3A5F` | solar day number, weekday, month, verse, tiết khí, giờ tốt, crescent |
+| Seal red | `#9F2A1E` | lunar line, Can Chi seal, Tết countdown, event countdown, pin |
+| Muted brown | `#5E4A33` | lunar year, hoàng đạo label, note text |
+| Rule | `#6A5439` at 2.5 px | dividers |
+| Gold | `#E6C469` | moon ornament disc |
+| Sticky note | `#F3E1A4` | family-event note |
+| Seal paper | `#F0E4C6` with 5 px red border | Can Chi seal |
 
-Type: Playfair (regular/italic) for display and verse, Be Vietnam Pro Bold for labels; fallback to the
-system serif families when the asset pack is absent. Nothing uses a modern sans display or a coloured card.
+Type: Playfair (regular and italic) for everything; bold headings are drawn as fake bold (fill + stroke of
+3.2 % of the text size). Fallback is the system serif family when the asset pack is absent. Nothing uses a
+modern sans display or a coloured card.
 
 ## 3. Layout (fractions of width × height)
 
 | Element | Position | Notes |
 | --- | --- | --- |
-| Illustration | x 5–95 %, y 26.8–53.0 % | centre-cropped (aspect preserved); the white ground of the bundled illustrations is turned transparent by a brightness-derived alpha matrix, then all four edges are alpha-faded (14 % horizontally, 12 % vertically) so the drawing dissolves into the paper — **no white frame** |
-| Ornament divider | y 55.2 % | rule 8–40 % and 60–92 %, crescent moon + two cloud curls at centre |
-| Solar day number | centre x 21 %, baseline y 66.2 %, size 18.5 % W | auto-shrinks to 34 % W; Playfair bold, ink |
-| Weekday | centre x 54.5 %, baseline y 60.6 %, 3.7 % W | bold ink |
-| "Tháng M năm Y" | same column, y 62.8 %, 2.6 % W | ink |
-| "Âm lịch D/M" | same column, y 65.2 %, 3.7 % W | bold red |
-| "Năm CanChi" | same column, y 67.4 %, 2.5 % W | muted |
-| Can Chi seal | x 75.5–92.5 %, y 58.3–65.5 % | two lines (can on top, chi below), red border, red bold text, auto-fit |
-| "Hoàng đạo" / "Hắc đạo" | under the seal, y 67.8 %, 2.2 % W | italic muted |
-| Divider | y 68.2 % | 10–90 % |
-| Verse | y 70.4 % and 72.7 %, 3.3 % W | italic, centred, max 80 % W |
-| Divider | y 74.4 % | 6–94 % |
-| Sticky note | x 7–54.5 %, top y 75.2 % | height = 2.0 % H + 2.35 % H per row (max 3 rows); red pin at top centre; event title (bold ink, ellipsized) left, countdown (bold red, right-aligned) |
-| "Tiết <tiết khí>" | centre x 79 %, y 77.2 %, 2.6 % W | bold ink |
-| "Còn N ngày tới Tết" | y 79.5 %, 2.6 % W | bold red; hidden when not computable; "Hôm nay là Tết" on Tết |
-| "Giờ tốt: …" | y 81.8 % and 83.6 %, 2.05 % W | up to 6 hours, three per line |
+| Illustration | x 5.5–94.5 %, y 27.2–52.8 % | centre-cropped (aspect preserved), composited in **multiply** over the parchment so the paper texture shows through, then alpha-faded at the edges (18 % horizontally, 15 % vertically) — **no white frame** |
+| Ornament divider | y 55.2 % | rule 8.3–35.2 % and 59.8–91.5 %; gold moon disc (3 % W) at x 47.5 % with a navy crescent and two navy cloud curls |
+| Solar day number | centre x 21.2 %, baseline y 65.7 %, size 23.5 % W | auto-shrinks to 36 % W; Playfair bold, ink |
+| Weekday | left x 42.2 %, baseline y 60.4 %, 5.8 % W | bold ink |
+| "Tháng M năm Y" | same column, baseline y 62.9 %, 3.8 % W | ink |
+| "Âm lịch D/M" | same column, baseline y 65.4 %, 4.2 % W | bold red |
+| "Năm CanChi" | same column, baseline y 67.8 %, 3.0 % W | brown |
+| Can Chi seal | x 76.6–90.6 %, y 59.4–66.0 % | two lines (can on top, chi below), red border, red bold text at 3.0 % W |
+| "Hoàng đạo" / "Hắc đạo" | under the seal, baseline y 68.6 %, 2.3 % W | italic brown, centred on the seal |
+| Divider | y 69.4 % | 8.3–91.5 % |
+| Verse | baselines y 71.6 % and 73.9 %, 3.6 % W | italic, centred, max 82 % W |
+| Divider | y 75.2 % | 8.3–91.5 % |
+| Sticky note | x 8.3–58.0 %, top y 75.7 %, bottom ≤ 84.2 % | `#F3E1A4` with a soft drop shadow and a red pin at the top centre; 1.4 % H top padding, 2.2 % H per row, max 3 rows (the day note takes up to 2 lines, events fill the rest); note and event titles in bold brown, countdowns in bold red right-aligned |
+| "Tiết <tiết khí>" | centre x 79 %, baseline y 77.6 %, 3.4 % W | bold ink |
+| "Còn N ngày tới Tết" | baseline y 79.9 %, 3.4 % W | bold red; hidden when not computable; "Hôm nay là Tết" on Tết |
+| "Giờ tốt: …" | baselines y 82.1 % and 84.0 %, 2.5 % W | up to 6 hours, three per line |
 
 ## 4. Data binding
 
