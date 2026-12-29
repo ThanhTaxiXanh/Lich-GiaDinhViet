@@ -24,6 +24,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -41,9 +42,22 @@ import java.time.LocalDate
 import java.time.YearMonth
 
 @Composable
-internal fun MonthScreen(today: LocalDate, events: List<FamilyEvent>) {
+internal fun MonthScreen(
+    today: LocalDate,
+    events: List<FamilyEvent>,
+    openDate: String? = null,
+    onOpenHandled: () -> Unit = {}
+) {
     var month by remember { mutableStateOf(YearMonth.from(today)) }
     var selectedDate by rememberSaveable { mutableStateOf(today.toString()) }
+    LaunchedEffect(openDate) {
+        val target = openDate?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+        if (target != null) {
+            month = YearMonth.from(target)
+            selectedDate = target.toString()
+        }
+        if (openDate != null) onOpenHandled()
+    }
     val offset = month.atDay(1).dayOfWeek.value - 1
     val cells: List<LocalDate?> = buildList {
         repeat(offset) { add(null) }

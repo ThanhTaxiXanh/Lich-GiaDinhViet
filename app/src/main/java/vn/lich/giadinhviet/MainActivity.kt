@@ -70,6 +70,7 @@ private fun CalendarApp() {
     val store = remember { EventStore(context) }
     val events = remember { mutableStateListOf<FamilyEvent>().also { it.addAll(store.readAll()) } }
     var previewBitmap by remember { mutableStateOf<android.graphics.Bitmap?>(null) }
+    var monthTargetDate by rememberSaveable { mutableStateOf<String?>(null) }
 
     fun showWallpaperPreview() {
         previewBitmap = WallpaperRenderer.render(context, today, events.toList())
@@ -134,7 +135,12 @@ private fun CalendarApp() {
                     onWallpaper = ::showWallpaperPreview,
                     onGoToEvents = { selected = MainTab.EVENTS.name }
                 )
-                MainTab.MONTH -> MonthScreen(today, events)
+                MainTab.MONTH -> MonthScreen(
+                    today = today,
+                    events = events,
+                    openDate = monthTargetDate,
+                    onOpenHandled = { monthTargetDate = null }
+                )
                 MainTab.EVENTS -> EventsScreen(
                     events = events,
                     onAdd = { event ->
@@ -155,7 +161,15 @@ private fun CalendarApp() {
                     }
                 )
                 MainTab.PRAYERS -> PrayersScreen()
-                MainTab.SETTINGS -> SettingsScreen(context, ::showWallpaperPreview, ::reloadEvents)
+                MainTab.SETTINGS -> SettingsScreen(
+                    context = context,
+                    onWallpaper = ::showWallpaperPreview,
+                    onEventsChanged = ::reloadEvents,
+                    onOpenDate = { date ->
+                        monthTargetDate = date.toString()
+                        selected = MainTab.MONTH.name
+                    }
+                )
             }
         }
     }

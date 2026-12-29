@@ -35,8 +35,14 @@
   The chosen picture is stored locally per day and used by the in-app card (Today and Month), the
   lock-screen image and the shared image; pictures from the device are downscaled by powers of two so
   their proportions stay unchanged and are centre-cropped when drawn.
+- "Lịch đỏ và ngày lễ" screen in Settings: year selector with left/right arrows and one card per month
+  listing solar holidays (Tết Dương lịch, 30/4, 1/5, 2/9, 20/11, …) and lunar observances (Tết Nguyên Đán,
+  Rằm tháng Giêng, Giỗ Tổ Hùng Vương 10/3, Phật Đản, Tết Đoan Ngọ, Vu lan, Trung thu, Ông Táo 23/12) with
+  the solar day, the lunar date computed by the shared engine and the holiday name; tapping a line opens
+  that day's tờ lịch in the Month tab.
 - Unit tests for the calendar engine, almanac values, data provider, event recurrence, storage codec,
-  prayer library, date tools, widget texts, backup format, share labels and artwork override rules.
+  prayer library, date tools, widget texts, backup format, share labels, artwork override rules and the
+  holiday calendar.
 - Documentation: project audit, reference analysis, lock-screen design spec, lunar validation, roadmap.
 
 ## Not verified / pending

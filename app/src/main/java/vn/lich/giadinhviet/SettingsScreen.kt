@@ -30,9 +30,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import java.time.LocalDate
 
 @Composable
-internal fun SettingsScreen(context: Context, onWallpaper: () -> Unit, onEventsChanged: () -> Unit) {
+internal fun SettingsScreen(
+    context: Context,
+    onWallpaper: () -> Unit,
+    onEventsChanged: () -> Unit,
+    onOpenDate: (LocalDate) -> Unit
+) {
     val preferences = remember(context) {
         context.getSharedPreferences("wallpaper_settings_v1", Context.MODE_PRIVATE)
     }
@@ -56,6 +62,13 @@ internal fun SettingsScreen(context: Context, onWallpaper: () -> Unit, onEventsC
         "distance" -> DayDistanceToolScreen { openTool = null }
         "can_chi" -> CanChiToolScreen { openTool = null }
         "backup" -> BackupScreen(onBack = { openTool = null }, onEventsChanged = onEventsChanged)
+        "holidays" -> HolidayCalendarScreen(
+            onBack = { openTool = null },
+            onOpenDate = { date ->
+                openTool = null
+                onOpenDate(date)
+            }
+        )
         else -> Page {
             Heading("Cài đặt ứng dụng")
             SettingCard("Ảnh lịch màn hình khóa", "Tạo ảnh và xem trước trước khi áp dụng.", onWallpaper)
@@ -102,7 +115,11 @@ internal fun SettingsScreen(context: Context, onWallpaper: () -> Unit, onEventsC
                 { openTool = "can_chi" }
             )
             SettingCard("Tra cứu ngày tốt", "Công cụ được mở rộng trong các giai đoạn tiếp theo.", {})
-            SettingCard("Lịch đỏ và ngày lễ", "Công cụ được mở rộng trong các giai đoạn tiếp theo.", {})
+            SettingCard(
+                "Lịch đỏ và ngày lễ",
+                "Xem ngày lễ dương lịch và ngày lễ truyền thống theo âm lịch của từng tháng.",
+                { openTool = "holidays" }
+            )
             SettingCard("Mốc kỷ niệm gia đình", "Công cụ được mở rộng trong các giai đoạn tiếp theo.", {})
             WidgetSettingsCard(context)
             SettingCard(
