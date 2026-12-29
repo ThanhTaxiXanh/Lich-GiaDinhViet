@@ -76,9 +76,19 @@
   countdown and note) through the Android share sheet.
 - Photo edit sessions now clean up after themselves: pictures added then cancelled are removed from the
   app files, and pictures removed by the user are deleted only when the change is saved.
+- The Events tab now uses the app's rolling "today" (passed down from the main screen) instead of the day
+  the tab was first opened, so its countdown, ordering and shared text stay right on an app left open past
+  midnight; the main screen also listens for the system date, time and time-zone broadcasts and recomputes
+  today when the device clock changes while the app is open.
+- Lunar day-30 events can be created and edited in a year whose month is short: the stored anchor is taken
+  from the nearest lunar year whose that month has 30 days, the editor explains this, and the anniversary
+  keeps its 30th lunar day with the day-29 rule for short months.
+- Picked pictures (per-day illustration and event photos) are decoded and re-encoded on a background
+  dispatcher with an "Đang đọc ảnh…" note instead of on the UI thread, and the shared calendar PNG is
+  compressed and written off the main thread with a ClipData grant on the share intent.
 - Unit tests for the calendar engine, almanac values, data provider, event recurrence, storage codec,
   prayer library, date tools, widget texts, backup format, share labels, artwork override rules, the
-  holiday calendar, the reminder planner, day notes, lunar-day reminders and event photos.
+  holiday calendar, the reminder planner, day notes, lunar-day reminders, event photos and the good-day tool.
 - Documentation: project audit, reference analysis, lock-screen design spec, lunar validation, roadmap.
 
 ## Not verified / pending
