@@ -33,7 +33,9 @@ data class FamilyEvent(
     val repeatYearly: Boolean = true,
     /** Days before the occurrence at which a reminder is sent; 0 means on the day itself. */
     val remindDays: List<Int> = emptyList(),
-    val note: String = ""
+    val note: String = "",
+    /** Names of the pictures attached to the event, stored by [EventPhotoStore]. */
+    val photos: List<String> = emptyList()
 ) {
     val solarDate: LocalDate? get() = runCatching { LocalDate.parse(date) }.getOrNull()
 }
@@ -164,7 +166,8 @@ object EventCodec {
                         isLunar = item.optBoolean("isLunar", false),
                         repeatYearly = item.optBoolean("repeatYearly", true),
                         remindDays = parseRemindDays(item),
-                        note = item.optString("note")
+                        note = item.optString("note"),
+                        photos = parsePhotos(item)
                     )
                 )
             }
@@ -189,11 +192,23 @@ object EventCodec {
         return listOf(legacy)
     }
 
+    private fun parsePhotos(item: JSONObject): List<String> {
+        val array = item.optJSONArray("photos") ?: return emptyList()
+        val names = mutableListOf<String>()
+        for (index in 0 until array.length()) {
+            val name = array.optString(index, "")
+            if (EventPhotoRules.isValidName(name) && name !in names) names.add(name)
+        }
+        return names
+    }
+
     fun encode(events: List<FamilyEvent>): String {
         val array = JSONArray()
         events.forEach {
             val remindArray = JSONArray()
             it.remindDays.forEach { day -> remindArray.put(day) }
+            val photoArray = JSONArray()
+            it.photos.forEach { name -> photoArray.put(name) }
             array.put(
                 JSONObject()
                     .put("id", it.id)
@@ -204,6 +219,7 @@ object EventCodec {
                     .put("repeatYearly", it.repeatYearly)
                     .put("remindDays", remindArray)
                     .put("note", it.note)
+                    .put("photos", photoArray)
             )
         }
         return array.toString()

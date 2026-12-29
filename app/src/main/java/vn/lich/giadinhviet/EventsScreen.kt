@@ -1,14 +1,24 @@
 package vn.lich.giadinhviet
 
+import android.graphics.BitmapFactory
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -36,6 +46,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -52,11 +67,13 @@ internal fun EventsScreen(
     onDelete: (FamilyEvent) -> Unit
 ) {
     val today = remember { LocalDate.now() }
+    val context = LocalContext.current
     var query by rememberSaveable { mutableStateOf("") }
     var filter by rememberSaveable { mutableStateOf("Tất cả") }
     var creating by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<FamilyEvent?>(null) }
     var deleting by remember { mutableStateOf<FamilyEvent?>(null) }
+    var viewingPhoto by remember { mutableStateOf<Pair<FamilyEvent, String>?>(null) }
 
     val filterOptions = listOf("Tất cả") + EventType.entries.map { it.label }
     val visible = events
@@ -112,7 +129,8 @@ internal fun EventsScreen(
                 event = event,
                 today = today,
                 onEdit = { editing = event },
-                onDelete = { deleting = event }
+                onDelete = { deleting = event },
+                onPhotoClick = { name -> viewingPhoto = event to name }
             )
         }
     }
@@ -137,11 +155,24 @@ internal fun EventsScreen(
         AlertDialog(
             onDismissRequest = { deleting = null },
             title = { Text("Xóa sự kiện") },
-            text = { Text("Xóa \"" + event.title + "\" khỏi sổ sự kiện gia đình?") },
+            text = { Text("Xóa \"" + event.title + "\" khỏi sổ sự kiện gia đình? Ảnh đính kèm cũng bị xóa.") },
             confirmButton = {
                 TextButton(onClick = { onDelete(event); deleting = null }) { Text("Xóa") }
             },
             dismissButton = { TextButton(onClick = { deleting = null }) { Text("Hủy") } }
+        )
+    }
+
+    viewingPhoto?.let { (event, photoName) ->
+        EventPhotoViewerDialog(
+            eventTitle = event.title,
+            bitmap = rememberPhotoBitmap(event.id, photoName, 900),
+            onDismiss = { viewingPhoto = null },
+            onDelete = {
+                EventPhotoStore(context).delete(event.id, photoName)
+                onUpdate(event.copy(photos = event.photos - photoName))
+                viewingPhoto = null
+            }
         )
     }
 }
@@ -151,10 +182,16 @@ private fun EventRow(
     event: FamilyEvent,
     today: LocalDate,
     onEdit: () -> Unit,
-    onDelete: () -> Unit
+    onDelete: () -> Unit,
+    onPhotoClick: (String) -> Unit
 ) {
+    val context = LocalContext.current
     val anchor = event.solarDate
     val days = EventRecurrence.daysUntil(event, today)
+    val photoStore = remember(context) { EventPhotoStore(context) }
+    val visiblePhotos = remember(event.id, event.photos) {
+        event.photos.filter { photoStore.exists(event.id, it) }
+    }
     Card(colors = CardDefaults.cardColors(containerColor = CardPaper)) {
         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -186,12 +223,92 @@ private fun EventRow(
                     )
                 }
             }
+            if (visiblePhotos.isNotEmpty()) {
+                EventPhotoStrip(event.id, visiblePhotos, onPhotoClick = onPhotoClick)
+            }
             Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
                 TextButton(onClick = onEdit) { Text("Sửa", fontSize = 13.sp) }
                 TextButton(onClick = onDelete) { Text("Xóa", fontSize = 13.sp) }
             }
         }
     }
+}
+
+@Composable
+private fun EventPhotoStrip(
+    eventId: String,
+    photos: List<String>,
+    onPhotoClick: (String) -> Unit,
+    thumbSize: Int = 68
+) {
+    LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        items(photos) { name ->
+            val bitmap = rememberPhotoBitmap(eventId, name, 220)
+            Box(
+                Modifier.size(thumbSize.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(Paper)
+                    .clickable { onPhotoClick(name) },
+                contentAlignment = Alignment.Center
+            ) {
+                if (bitmap != null) {
+                    Image(
+                        bitmap = bitmap,
+                        contentDescription = "Ảnh đính kèm của sự kiện",
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop
+                    )
+                } else {
+                    Text("…", color = Muted)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun rememberPhotoBitmap(eventId: String, name: String, maxSize: Int): ImageBitmap? {
+    val context = LocalContext.current
+    return remember(eventId, name, maxSize) {
+        runCatching {
+            val file = EventPhotoStore(context).file(eventId, name)
+            if (!file.isFile) return@runCatching null
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            file.inputStream().use { BitmapFactory.decodeStream(it, null, bounds) }
+            val sample = EventPhotoRules.sampleSizeFor(bounds.outWidth, bounds.outHeight, maxSize)
+            val options = BitmapFactory.Options().apply { inSampleSize = sample }
+            file.inputStream().use { BitmapFactory.decodeStream(it, null, options) }?.asImageBitmap()
+        }.getOrNull()
+    }
+}
+
+@Composable
+private fun EventPhotoViewerDialog(
+    eventTitle: String,
+    bitmap: ImageBitmap?,
+    onDismiss: () -> Unit,
+    onDelete: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(eventTitle) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (bitmap != null) {
+                    Image(
+                        bitmap = bitmap,
+                        contentDescription = "Ảnh đính kèm của sự kiện",
+                        modifier = Modifier.fillMaxWidth().height(360.dp),
+                        contentScale = ContentScale.Fit
+                    )
+                } else {
+                    Text("Không mở được ảnh này.", color = Muted)
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDelete) { Text("Xóa ảnh") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Đóng") } }
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -224,6 +341,21 @@ private fun EventEditorDialog(
     var lunarMonthText by remember { mutableStateOf(initialLunar?.second?.toString() ?: "") }
     var typeMenuOpen by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
+    val context = LocalContext.current
+    val photoStore = remember(context) { EventPhotoStore(context) }
+    val eventId = remember { initial?.id ?: UUID.randomUUID().toString() }
+    var photos by remember { mutableStateOf(initial?.photos ?: emptyList()) }
+    var viewingPhotoName by remember { mutableStateOf<String?>(null) }
+    val pickPhoto = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        val name = photoStore.importFromUri(eventId, uri)
+        if (name == null) {
+            error = "Không đọc được ảnh đã chọn. Hãy thử ảnh khác."
+        } else {
+            photos = photos + name
+            error = null
+        }
+    }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -322,6 +454,23 @@ private fun EventEditorDialog(
                     label = { Text("Ghi chú") },
                     modifier = Modifier.fillMaxWidth()
                 )
+                Text("Ảnh đính kèm", color = Ink, fontSize = 13.sp)
+                if (photos.isNotEmpty()) {
+                    EventPhotoStrip(
+                        eventId = eventId,
+                        photos = photos,
+                        onPhotoClick = { viewingPhotoName = it },
+                        thumbSize = 64
+                    )
+                } else {
+                    Text("Chưa có ảnh nào cho sự kiện này.", color = Muted, fontSize = 11.sp)
+                }
+                OutlinedButton(
+                    onClick = { pickPhoto.launch("image/*") },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Thêm ảnh", fontSize = 13.sp)
+                }
                 error?.let { Text(it, color = Red, fontSize = 12.sp) }
             }
         },
@@ -344,20 +493,34 @@ private fun EventEditorDialog(
                 val remind = selectedMilestones.sortedDescending()
                 onSave(
                     FamilyEvent(
-                        id = initial?.id ?: UUID.randomUUID().toString(),
+                        id = eventId,
                         title = trimmedTitle,
                         date = anchor.toString(),
                         type = type,
                         isLunar = isLunar,
                         repeatYearly = repeatYearly,
                         remindDays = remind,
-                        note = note.trim()
+                        note = note.trim(),
+                        photos = photos
                     )
                 )
             }) { Text("Lưu") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Hủy") } }
     )
+
+    viewingPhotoName?.let { name ->
+        EventPhotoViewerDialog(
+            eventTitle = title.ifBlank { "Ảnh đính kèm" },
+            bitmap = rememberPhotoBitmap(eventId, name, 900),
+            onDismiss = { viewingPhotoName = null },
+            onDelete = {
+                photoStore.delete(eventId, name)
+                photos = photos - name
+                viewingPhotoName = null
+            }
+        )
+    }
 }
 
 private fun lunarPreview(dayText: String, monthText: String, lunarYear: Int): LocalDate? {

@@ -156,6 +156,7 @@ private fun CalendarApp() {
                     },
                     onDelete = { event ->
                         store.delete(event.id)
+                        EventPhotoStore(context).deleteAll(event.id)
                         events.removeAll { it.id == event.id }
                         CalendarWidgetRenderer.updateAll(context)
                     }

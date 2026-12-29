@@ -52,9 +52,13 @@
 - Rằm and mùng Một reminders: an off-by-default switch in Settings posts one notification on the 15th and
   the 1st lunar day of every month, with the lunar date and the solar term of the day, using the same daily
   worker and the same no-duplicate key per day; turning it on asks for the notification permission.
+- Photos attached to family events: pictures picked from the device are scaled down by powers of two so
+  their proportions stay intact, kept in a folder per event inside the app, shown as a thumbnail strip on
+  the event card in the Events tab and inside the add/edit dialog, opened larger on tap with a delete
+  button, and removed together with the event when the event is deleted.
 - Unit tests for the calendar engine, almanac values, data provider, event recurrence, storage codec,
   prayer library, date tools, widget texts, backup format, share labels, artwork override rules, the
-  holiday calendar, the reminder planner, day notes and lunar-day reminders.
+  holiday calendar, the reminder planner, day notes, lunar-day reminders and event photos.
 - Documentation: project audit, reference analysis, lock-screen design spec, lunar validation, roadmap.
 
 ## Not verified / pending
