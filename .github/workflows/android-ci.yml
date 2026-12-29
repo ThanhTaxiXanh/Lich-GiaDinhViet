@@ -16,9 +16,12 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - name: Import supplied calendar artwork (when assets.zip is present)
+      - name: Import supplied calendar artwork archive (when assets.zip is present)
         if: hashFiles('assets.zip') != ''
         run: python3 scripts/import_calendar_assets.py assets.zip
+      - name: Import reference APK artwork (when reference-apk.zip is present)
+        if: hashFiles('reference-apk.zip') != ''
+        run: python3 scripts/import_reference_apk_art.py --input reference-apk.zip
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
