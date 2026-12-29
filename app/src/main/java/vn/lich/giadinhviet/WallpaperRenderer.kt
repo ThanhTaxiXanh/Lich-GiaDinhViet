@@ -294,7 +294,7 @@ object WallpaperRenderer {
     private fun loadBitmap(context: Context, path: String): Bitmap? =
         loadScaled { context.assets.open(path) }
 
-    private fun loadScaled(open: () -> InputStream?, maxDimension: Int = 2000): Bitmap? = runCatching {
+    private fun loadScaled(maxDimension: Int = 2000, open: () -> InputStream?): Bitmap? = runCatching {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         open()?.use { stream -> BitmapFactory.decodeStream(stream, null, bounds) }
         val options = BitmapFactory.Options().apply {
