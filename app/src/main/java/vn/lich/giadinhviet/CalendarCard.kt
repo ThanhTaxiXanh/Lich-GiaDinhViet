@@ -1,0 +1,225 @@
+package vn.lich.giadinhviet
+
+import android.content.Context
+import android.graphics.BitmapFactory
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+/** Artwork names available in the bundled asset pack. */
+internal fun availableArtwork(context: Context): List<String> =
+    runCatching { context.assets.list("art")?.toList().orEmpty() }.getOrDefault(emptyList())
+
+@Composable
+private fun rememberArtworkBitmap(path: String?): ImageBitmap? {
+    val context = LocalContext.current
+    return remember(path) {
+        if (path == null) null else runCatching {
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            context.assets.open("art/$path").use { BitmapFactory.decodeStream(it, null, bounds) }
+            var sample = 1
+            while (bounds.outWidth / sample > 1000) sample *= 2
+            val options = BitmapFactory.Options().apply { inSampleSize = sample }
+            context.assets.open("art/$path").use { stream ->
+                BitmapFactory.decodeStream(stream, null, options)
+            }?.asImageBitmap()
+        }.getOrNull()
+    }
+}
+
+/**
+ * The in-app "tờ lịch" card. Uses the same [CalendarDateData] as the
+ * lock-screen renderer so both surfaces always show identical information.
+ */
+@Composable
+internal fun CalendarCard(data: CalendarDateData, modifier: Modifier = Modifier) {
+    val artwork = rememberArtworkBitmap(data.artwork)
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = CardPaper),
+        shape = RoundedCornerShape(22.dp)
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(14.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            if (artwork != null) {
+                Image(
+                    bitmap = artwork,
+                    contentDescription = "Tranh minh họa ngày " + data.solar.dayOfMonth,
+                    modifier = Modifier.fillMaxWidth().aspectRatio(1.45f).clip(RoundedCornerShape(14.dp)),
+                    contentScale = ContentScale.Crop
+                )
+            } else {
+                Box(
+                    modifier = Modifier.fillMaxWidth().aspectRatio(2.4f)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(Paper),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text("Tranh minh họa theo ngày", color = Muted, fontSize = 13.sp)
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = data.solar.dayOfMonth.toString(),
+                    color = Ink,
+                    fontSize = 68.sp,
+                    fontWeight = FontWeight.Bold,
+                    fontFamily = FontFamily.Serif,
+                    maxLines = 1,
+                    modifier = Modifier.weight(0.30f),
+                    textAlign = TextAlign.Center
+                )
+                Column(modifier = Modifier.weight(0.44f)) {
+                    Text(data.weekday, color = Ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                    Text("Tháng ${data.solar.monthValue} năm ${data.solar.year}", color = Ink, fontSize = 12.sp)
+                    Text(
+                        "Âm lịch ${data.lunar.day}/${data.lunar.month}",
+                        color = Red, fontSize = 17.sp, fontWeight = FontWeight.Bold
+                    )
+                    Text("Năm ${data.lunar.canChiYear}", color = Muted, fontSize = 12.sp)
+                }
+                Column(
+                    modifier = Modifier.weight(0.26f),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .border(2.dp, Red, RoundedCornerShape(8.dp))
+                            .padding(horizontal = 6.dp, vertical = 4.dp)
+                    ) {
+                        Text(
+                            data.lunar.canChiDay.replace(" ", "\n"),
+                            color = Red,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            textAlign = TextAlign.Center,
+                            lineHeight = 15.sp
+                        )
+                    }
+                    Text(
+                        if (data.isHoangDao) "Hoàng đạo" else "Hắc đạo",
+                        color = Muted,
+                        fontSize = 10.sp,
+                        fontStyle = FontStyle.Italic
+                    )
+                }
+            }
+
+            HorizontalDivider(color = Gold)
+            Text(
+                data.quote.line1,
+                color = Ink,
+                fontSize = 14.sp,
+                fontStyle = FontStyle.Italic,
+                fontFamily = FontFamily.Serif,
+                textAlign = TextAlign.Center
+            )
+            Text(
+                data.quote.line2,
+                color = Ink,
+                fontSize = 14.sp,
+                fontStyle = FontStyle.Italic,
+                fontFamily = FontFamily.Serif,
+                textAlign = TextAlign.Center
+            )
+            HorizontalDivider(color = Gold)
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Column(
+                    modifier = Modifier.weight(1f).background(NotePaper, RoundedCornerShape(8.dp)).padding(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    if (data.upcomingEvents.isEmpty()) {
+                        Text("Thêm sinh nhật, ngày giỗ, kỷ niệm", color = Ink, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    } else {
+                        data.upcomingEvents.forEach { item ->
+                            Row(Modifier.fillMaxWidth()) {
+                                Text(
+                                    item.event.title,
+                                    color = Ink,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                Text(
+                                    if (item.daysRemaining == 0L) "Hôm nay" else "${item.daysRemaining} ngày",
+                                    color = Red,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
+                    }
+                }
+                Column(
+                    modifier = Modifier.weight(0.95f),
+                    horizontalAlignment = Alignment.End,
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    Text("Tiết ${data.solarTerm}", color = Ink, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    if (data.daysToTet >= 0) {
+                        Text(
+                            if (data.daysToTet == 0L) "Hôm nay là Tết" else "Còn ${data.daysToTet} ngày tới Tết",
+                            color = Red, fontSize = 12.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.End
+                        )
+                    }
+                    if (data.goodHours.isNotEmpty()) {
+                        Text(
+                            "Giờ tốt: " + data.goodHours.joinToString(", "),
+                            color = Ink, fontSize = 10.sp, textAlign = TextAlign.End
+                        )
+                    }
+                }
+            }
+
+            if (data.eventsToday.isNotEmpty()) {
+                Column(
+                    modifier = Modifier.fillMaxWidth().background(Paper, RoundedCornerShape(8.dp)).padding(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    data.eventsToday.forEach {
+                        Text("Hôm nay: " + it.title, color = Red, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+        }
+    }
+}

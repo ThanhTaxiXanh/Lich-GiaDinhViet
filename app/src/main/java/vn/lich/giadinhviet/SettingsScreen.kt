@@ -1,0 +1,125 @@
+package vn.lich.giadinhviet
+
+import android.Manifest
+import android.content.Context
+import android.os.Build
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+@Composable
+internal fun SettingsScreen(context: Context, onWallpaper: () -> Unit) {
+    val utilities = listOf(
+        "Đổi ngày Âm ↔ Dương",
+        "Tra cứu ngày tốt",
+        "Khoảng cách giữa hai ngày",
+        "Xem Can Chi / tuổi",
+        "Lịch đỏ và ngày lễ",
+        "Mốc kỷ niệm gia đình"
+    )
+    val preferences = remember(context) {
+        context.getSharedPreferences("wallpaper_settings_v1", Context.MODE_PRIVATE)
+    }
+    var autoUpdate by remember { mutableStateOf(preferences.getBoolean("auto_update_enabled", false)) }
+    var reminders by remember { mutableStateOf(EventReminderScheduler.isEnabled(context)) }
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (!granted) {
+            Toast.makeText(
+                context,
+                "Chưa có quyền thông báo. Bạn có thể bật lại trong phần cài đặt của điện thoại.",
+                Toast.LENGTH_LONG
+            ).show()
+        }
+    }
+
+    Page {
+        Heading("Cài đặt ứng dụng")
+        SettingCard("Ảnh lịch màn hình khóa", "Tạo ảnh và xem trước trước khi áp dụng.", onWallpaper)
+
+        SwitchCard(
+            title = "Tự động cập nhật ảnh lịch",
+            description = "Cập nhật khi sang ngày mới, khởi động lại hoặc thay đổi ngày/múi giờ. Chỉ hoạt động sau khi bạn bật.",
+            checked = autoUpdate,
+            onCheckedChange = { enabled ->
+                autoUpdate = enabled
+                preferences.edit().putBoolean("auto_update_enabled", enabled).apply()
+                if (enabled) CalendarRefreshScheduler.enable(context)
+                else CalendarRefreshScheduler.disable(context)
+            }
+        )
+
+        SwitchCard(
+            title = "Nhắc sự kiện gia đình",
+            description = "Thông báo khi đến ngày sinh nhật, ngày giỗ hoặc kỷ niệm, theo số ngày nhắc đã đặt cho từng sự kiện.",
+            checked = reminders,
+            onCheckedChange = { enabled ->
+                reminders = enabled
+                EventReminderScheduler.setEnabled(context, enabled)
+                if (enabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                }
+            }
+        )
+
+        Heading("Tiện ích")
+        utilities.forEach { SettingCard(it, "Công cụ được mở rộng trong các giai đoạn tiếp theo.", {}) }
+        SettingCard("Widget màn hình chính", "Hướng dẫn thêm widget từ launcher; khả năng hiển thị tùy thiết bị.", {})
+        SettingCard("Sao lưu và quyền riêng tư", "Dữ liệu sự kiện ở phiên bản này được lưu cục bộ trên thiết bị, không gửi lên máy chủ.", {})
+        Text("Phiên bản 0.2.0 · Lịch - Gia Đình Việt", color = Muted, fontSize = 12.sp)
+    }
+}
+
+@Composable
+internal fun SettingCard(title: String, description: String, action: () -> Unit) {
+    Card(
+        modifier = Modifier.fillMaxWidth().clickable(onClick = action),
+        colors = CardDefaults.cardColors(containerColor = CardPaper)
+    ) {
+        Column(Modifier.padding(15.dp)) {
+            Text(title, color = Ink, fontWeight = FontWeight.Bold)
+            Text(description, color = Muted, fontSize = 12.sp)
+        }
+    }
+}
+
+@Composable
+private fun SwitchCard(
+    title: String,
+    description: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    Card(colors = CardDefaults.cardColors(containerColor = CardPaper)) {
+        Row(
+            Modifier.fillMaxWidth().padding(15.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(title, color = Ink, fontWeight = FontWeight.Bold)
+                Text(description, color = Muted, fontSize = 12.sp)
+            }
+            Switch(checked = checked, onCheckedChange = onCheckedChange)
+        }
+    }
+}

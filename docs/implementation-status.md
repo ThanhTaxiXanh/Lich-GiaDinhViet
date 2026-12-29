@@ -3,20 +3,31 @@
 - Repository: ThanhTaxiXanh/Lich-GiaDinhViet
 - Working branch: build/initial-app-foundation
 - IDs: vn.lich.giadinhviet
+- Version: 0.2.0 (versionCode 2)
 
-## Initial scope
-- Android Compose source and lunar-calendar core.
-- Five-tab navigation.
-- Family-event local storage prototype.
-- Wallpaper rendering and Android WallpaperManager proof of concept.
-- Android unit-test and CI workflow.
+## Delivered
+
+- Android Compose app with the fixed five tabs (Hôm Nay · Lịch Tháng · Sự Kiện · Văn Khấn · Cài Đặt).
+- Vietnamese lunar calendar engine: solar ↔ lunar, Can Chi, leap months, tiết khí, hoàng đạo, giờ hoàng đạo,
+  Tết countdown, one `CalendarDataProvider` used by every calendar surface.
+- In-app tờ lịch card + full-screen view (Today and Month tabs).
+- Lock-screen calendar image built to `docs/LOCKSCREEN_DESIGN_SPEC.md`, with preview and apply.
+- Opt-in automatic daily lock-screen refresh (WorkManager + boot/date/time/time-zone handling).
+- Family events: types, solar or lunar dates, yearly recurrence, reminder lead days, notes,
+  add/edit/delete, search, filter, sorting, local JSON storage (backward compatible with v0.1 data).
+- Opt-in event reminders with Android 13 notification permission flow and per-occurrence deduplication.
+- Unit tests for the calendar engine, almanac values, data provider, event recurrence and storage codec.
+- Documentation: project audit, reference analysis, lock-screen design spec, lunar validation, roadmap.
 
 ## Not verified / pending
-- CI has not yet completed.
-- Physical Xiaomi/Redmi/POCO testing is pending.
-- Lunar conversion requires reviewed fixtures across leap months and year boundaries.
-- User asset archive has been inventoried but not transferred into this repository.
-- iOS app shell, lunar logic parity, persistence, widgets, notifications and image export remain.
-- Prayer categories are present; verified prayer text is intentionally not fabricated.
-- Settings utility entries are not yet full tools.
-- Lunar event recurrence, automatic wallpaper scheduling, notification scheduling and backup remain.
+
+- CI result for this change set (see the workflow run for the pushed commit).
+- Physical Xiaomi/Redmi/POCO Android 13 checks: wallpaper apply, MIUI background restrictions,
+  automatic refresh after reboot, notification delivery, overall visual match of the lock-screen image.
+- Rendering of `paper.jpg` / artwork / fonts is only exercised with the asset pack CI imports;
+  the local working tree carries no artwork.
+- In-app interface tests (Compose UI) and instrumented tests are not written yet.
+- Prayer texts, Settings utilities (Âm ↔ Dương converter, day distance, Can Chi lookup), widgets,
+  backup/restore and release signing remain for later phases.
+- `docs/DemoGiaoDienj.mp4` has not been analysed (no video tool in this environment).
+- iOS shell retained, iOS CI paused.

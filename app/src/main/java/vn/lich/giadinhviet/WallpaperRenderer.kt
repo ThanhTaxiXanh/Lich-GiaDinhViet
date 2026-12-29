@@ -4,186 +4,279 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
+import android.graphics.LinearGradient
 import android.graphics.Paint
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffXfermode
 import android.graphics.Rect
 import android.graphics.RectF
+import android.graphics.Shader
 import android.graphics.Typeface
 import java.time.LocalDate
-import java.time.temporal.ChronoUnit
-import java.util.Locale
 
 /**
- * Renders a high-resolution Vietnamese family calendar wallpaper.
- * Artwork and fonts are optional assets; the renderer remains functional
- * while the reference artwork pack is being reviewed and imported.
+ * Renders the lock-screen calendar image (1080 × 2400) from the same
+ * [CalendarDateData] the in-app calendar card uses.
+ *
+ * Layout follows docs/LOCKSCREEN_DESIGN_SPEC.md: the top band is left empty
+ * for the system clock and date, the illustration blends into the parchment,
+ * the solar day number and lunar block share a two-column row, and the bottom
+ * band keeps the system lock-screen buttons clear.
  */
 object WallpaperRenderer {
-    private val paper = 0xFFF0DDB8.toInt()
-    private val paperLight = 0xFFF8EBCF.toInt()
-    private val ink = 0xFF173B4A.toInt()
-    private val red = 0xFF9F3329.toInt()
-    private val muted = 0xFF70583F.toInt()
-    private val rule = 0xFF9B8058.toInt()
+    const val WIDTH = 1080
+    const val HEIGHT = 2400
+
+    private val paper = 0xFFD8C2A0.toInt()
+    private val ink = 0xFF17324E.toInt()
+    private val red = 0xFF9F2B21.toInt()
+    private val muted = 0xFF6B563E.toInt()
+    private val rule = 0xFF8A6E4A.toInt()
+    private val notePaper = 0xFFF2E3B6.toInt()
+    private val sealPaper = 0xFFEADFC6.toInt()
 
     fun render(context: Context, date: LocalDate, events: List<FamilyEvent> = emptyList()): Bitmap {
-        val bitmap = Bitmap.createBitmap(1080, 2400, Bitmap.Config.ARGB_8888)
+        val bitmap = Bitmap.createBitmap(WIDTH, HEIGHT, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
-        val full = Rect(0, 0, bitmap.width, bitmap.height)
+        val w = WIDTH.toFloat()
+        val h = HEIGHT.toFloat()
 
-        val paperBitmap = loadBitmap(context, "paper.jpg")
-        if (paperBitmap != null) {
-            canvas.drawBitmap(paperBitmap, null, full, Paint(Paint.ANTI_ALIAS_FLAG).apply { isFilterBitmap = true })
-            paperBitmap.recycle()
-        } else {
-            canvas.drawColor(paper)
-        }
+        drawBackground(context, canvas, w, h)
 
-        canvas.drawRect(
-            0f, 0f, 1080f, 2400f,
-            Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x30F8EBCF }
-        )
-        canvas.drawRoundRect(
-            RectF(34f, 34f, 1046f, 2366f), 24f, 24f,
-            Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xBFF8EBCF.toInt() }
-        )
-        canvas.drawRoundRect(
-            RectF(56f, 56f, 1024f, 2344f), 18f, 18f,
+        val artworkFiles = runCatching { context.assets.list("art")?.toList().orEmpty() }.getOrDefault(emptyList())
+        val data = CalendarDataProvider.build(date, events, artworkFiles)
+
+        val artRect = RectF(w * 0.05f, h * 0.268f, w * 0.95f, h * 0.530f)
+        drawArtwork(context, canvas, data.artwork, artRect)
+
+        val regular = loadTypeface(context, "fonts/Playfair.ttf") ?: Typeface.create("serif", Typeface.NORMAL)
+        val bold = loadTypeface(context, "fonts/BeVietnamPro-Bold.ttf") ?: Typeface.create("serif", Typeface.BOLD)
+        val italic = loadTypeface(context, "fonts/Playfair-Italic.ttf") ?: Typeface.create("serif", Typeface.ITALIC)
+
+        fun paint(size: Float, color: Int, boldText: Boolean = false, italicText: Boolean = false, align: Paint.Align = Paint.Align.CENTER) =
             Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = rule
-                style = Paint.Style.STROKE
-                strokeWidth = 3f
-            }
-        )
-
-        val grain = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x1F785B35 }
-        for (i in 0 until 260) {
-            val x = 78f + ((i * 137) % 920)
-            val y = 90f + ((i * 251) % 2220)
-            canvas.drawCircle(x, y, if (i % 7 == 0) 2.8f else 1.4f, grain)
-        }
-
-        val regularTypeface = loadTypeface(context, "fonts/Playfair.ttf")
-            ?: Typeface.create("serif", Typeface.NORMAL)
-        val boldTypeface = loadTypeface(context, "fonts/BeVietnamPro-Bold.ttf")
-            ?: Typeface.create("serif", Typeface.BOLD)
-        val italicTypeface = loadTypeface(context, "fonts/Playfair-Italic.ttf")
-            ?: Typeface.create("serif", Typeface.ITALIC)
-
-        fun text(
-            value: String,
-            x: Float,
-            y: Float,
-            size: Float,
-            color: Int,
-            bold: Boolean = false,
-            align: Paint.Align = Paint.Align.CENTER,
-            italic: Boolean = false
-        ) {
-            val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 textSize = size
                 this.color = color
                 textAlign = align
                 typeface = when {
-                    italic -> italicTypeface
-                    bold -> boldTypeface
-                    else -> regularTypeface
+                    italicText -> italic
+                    boldText -> bold
+                    else -> regular
                 }
             }
-            canvas.drawText(value, x, y, paint)
+
+        fun drawText(value: String, anchorX: Float, baseline: Float, size: Float, color: Int, boldText: Boolean = false, italicText: Boolean = false, align: Paint.Align = Paint.Align.CENTER, maxWidth: Float = Float.MAX_VALUE) {
+            val p = paint(size, color, boldText, italicText, align)
+            while (p.measureText(value) > maxWidth && p.textSize > size * 0.55f) p.textSize -= 2f
+            canvas.drawText(value, anchorX, baseline, p)
         }
 
-        fun line(y: Float) {
-            canvas.drawLine(
-                90f, y, 990f, y,
-                Paint(Paint.ANTI_ALIAS_FLAG).apply { color = rule; strokeWidth = 2.5f }
-            )
+        fun ruleLine(centerY: Float, fromX: Float = 0.10f, toX: Float = 0.90f) {
+            canvas.drawLine(w * fromX, centerY, w * toX, centerY, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = rule
+                strokeWidth = 2.5f
+            })
         }
 
-        val lunar = VietnameseLunarCalendar.fromSolar(date)
-        val weekday = date.dayOfWeek.getDisplayName(
-            java.time.format.TextStyle.FULL,
-            Locale("vi", "VN")
-        ).replaceFirstChar { it.uppercase(Locale("vi", "VN")) }
+        // Ornament: crescent moon between two cloud lines, echoing the paper calendar header.
+        val ornamentY = h * 0.552f
+        ruleLine(ornamentY, 0.08f, 0.40f)
+        ruleLine(ornamentY, 0.60f, 0.92f)
+        val ornamentPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ink }
+        canvas.drawCircle(w * 0.50f, ornamentY - 4f, w * 0.019f, ornamentPaint)
+        canvas.drawCircle(w * 0.508f, ornamentY - 8f, w * 0.016f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = paper })
+        val cloudPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = ink
+            style = Paint.Style.STROKE
+            strokeWidth = 3f
+        }
+        canvas.drawArc(RectF(w * 0.44f, ornamentY - 18f, w * 0.48f, ornamentY + 2f), 190f, 160f, false, cloudPaint)
+        canvas.drawArc(RectF(w * 0.52f, ornamentY - 18f, w * 0.56f, ornamentY + 2f), 190f, 160f, false, cloudPaint)
 
-        text(weekday + ", " + date.dayOfMonth + " tháng " + date.monthValue, 540f, 190f, 39f, muted, true)
-        text("LỊCH - GIA ĐÌNH VIỆT", 540f, 252f, 28f, ink, true)
+        // Left column: solar day number.
+        drawText(
+            data.solar.dayOfMonth.toString(),
+            w * 0.21f, h * 0.662f, w * 0.185f, ink,
+            boldText = true, maxWidth = w * 0.34f
+        )
 
-        val artPanel = RectF(105f, 320f, 975f, 1055f)
-        val art = loadDailyArtwork(context, date)
-        if (art != null) {
-            canvas.drawBitmap(
-                art,
-                null,
-                artPanel,
-                Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                    isFilterBitmap = true
-                    isDither = true
-                }
-            )
-            art.recycle()
-            canvas.drawRoundRect(
-                artPanel, 18f, 18f,
-                Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                    color = 0x668A6D49
-                    style = Paint.Style.STROKE
-                    strokeWidth = 2f
-                }
-            )
+        // Right column: weekday, solar month, lunar day and lunar year.
+        val infoX = w * 0.545f
+        drawText(data.weekday, infoX, h * 0.606f, w * 0.037f, ink, boldText = true, maxWidth = w * 0.33f)
+        drawText("Tháng ${data.solar.monthValue} năm ${data.solar.year}", infoX, h * 0.628f, w * 0.026f, ink, maxWidth = w * 0.33f)
+        drawText("Âm lịch ${data.lunar.day}/${data.lunar.month}", infoX, h * 0.652f, w * 0.037f, red, boldText = true, maxWidth = w * 0.33f)
+        drawText("Năm ${data.lunar.canChiYear}", infoX, h * 0.674f, w * 0.025f, muted, maxWidth = w * 0.33f)
+
+        // Red day seal with the day's Can Chi.
+        val seal = RectF(w * 0.755f, h * 0.583f, w * 0.925f, h * 0.655f)
+        canvas.drawRoundRect(seal, 12f, 12f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = sealPaper })
+        canvas.drawRoundRect(seal, 12f, 12f, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = red
+            style = Paint.Style.STROKE
+            strokeWidth = 5f
+        })
+        val sealParts = data.lunar.canChiDay.split(" ")
+        drawText(sealParts.getOrElse(0) { "" }, seal.centerX(), seal.top + seal.height() * 0.42f, w * 0.024f, red, boldText = true, maxWidth = seal.width() * 0.86f)
+        drawText(sealParts.getOrElse(1) { "" }, seal.centerX(), seal.top + seal.height() * 0.82f, w * 0.024f, red, boldText = true, maxWidth = seal.width() * 0.86f)
+        drawText(
+            if (data.isHoangDao) "Hoàng đạo" else "Hắc đạo",
+            seal.centerX(), h * 0.678f, w * 0.022f, muted,
+            italicText = true, maxWidth = w * 0.20f
+        )
+
+        ruleLine(h * 0.682f)
+
+        // Two-line folk verse.
+        drawText(data.quote.line1, w * 0.50f, h * 0.704f, w * 0.033f, ink, italicText = true, maxWidth = w * 0.80f)
+        drawText(data.quote.line2, w * 0.50f, h * 0.727f, w * 0.033f, ink, italicText = true, maxWidth = w * 0.80f)
+
+        ruleLine(h * 0.744f, 0.06f, 0.94f)
+
+        // Sticky note with upcoming family events.
+        val note = RectF(w * 0.07f, h * 0.752f, w * 0.545f, h * 0.752f + h * 0.020f + h * 0.0235f * 3)
+        val rows = if (data.upcomingEvents.isEmpty()) 1 else data.upcomingEvents.size
+        note.bottom = note.top + h * 0.020f + h * 0.0235f * rows
+        canvas.drawRoundRect(note, 8f, 8f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = notePaper })
+        canvas.drawCircle(note.centerX(), note.top - 2f, w * 0.009f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = red })
+
+        val daysPaint = paint(w * 0.020f, red, boldText = true, align = Paint.Align.RIGHT)
+        val titlePaint = paint(w * 0.020f, ink, boldText = true, align = Paint.Align.LEFT)
+        val noteLeft = note.left + w * 0.014f
+        val noteRight = note.right - w * 0.014f
+        if (data.upcomingEvents.isEmpty()) {
+            titlePaint.textSize = w * 0.017f
+            canvas.drawText("Thêm sinh nhật, ngày giỗ, kỷ niệm", noteLeft, note.top + h * 0.023f, titlePaint)
         } else {
-            canvas.drawRoundRect(
-                artPanel, 22f, 22f,
-                Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFE6D2A9.toInt() }
-            )
-            text("TRANH MINH HỌA THEO NGÀY", 540f, 675f, 30f, muted, true)
-            text("Kho tranh sẽ xuất hiện sau khi nhập tài nguyên", 540f, 725f, 22f, muted)
-        }
-
-        line(1090f)
-        text(date.dayOfMonth.toString(), 250f, 1460f, 300f, ink, true)
-        text(weekday, 650f, 1190f, 58f, muted, true)
-        text("Tháng " + date.monthValue + " năm " + date.year, 650f, 1260f, 40f, muted, true)
-        text("Âm lịch " + lunar.day + "/" + lunar.month, 650f, 1345f, 58f, red, true)
-        text("Năm " + lunar.canChiYear, 650f, 1420f, 38f, muted, true)
-        text("Ngày " + lunar.canChiDay, 650f, 1480f, 34f, muted)
-        text(if (lunar.isLeapMonth) "Tháng nhuận" else "Lịch âm Việt Nam · UTC+7", 650f, 1530f, 25f, muted)
-        line(1585f)
-
-        text("Gìn giữ nếp nhà, trân trọng từng ngày.", 540f, 1660f, 35f, ink, italic = true)
-
-        val upcoming = events.mapNotNull { event ->
-            val eventDate = runCatching { LocalDate.parse(event.date) }.getOrNull()
-                ?: return@mapNotNull null
-            val remaining = ChronoUnit.DAYS.between(date, eventDate)
-            if (remaining < 0) null else Triple(event, eventDate, remaining)
-        }.sortedBy { it.third }.take(3)
-
-        text("SỰ KIỆN GIA ĐÌNH", 540f, 1780f, 35f, red, true)
-        if (upcoming.isEmpty()) {
-            text("Thêm sinh nhật, ngày giỗ và kỷ niệm", 540f, 1850f, 29f, muted)
-            text("trong mục Sự Kiện của ứng dụng.", 540f, 1895f, 29f, muted)
-        } else {
-            upcoming.forEachIndexed { index, item ->
-                val y = 1835f + index * 76f
-                val label = if (item.third == 0L) "Hôm nay" else "Còn " + item.third + " ngày"
-                text(item.first.title.take(27), 120f, y, 29f, ink, true, Paint.Align.LEFT)
-                text(label, 950f, y, 27f, red, true, Paint.Align.RIGHT)
+            data.upcomingEvents.forEachIndexed { index, item ->
+                val baseline = note.top + h * 0.020f + h * 0.0235f * index + h * 0.018f
+                val label = if (item.daysRemaining == 0L) "Hôm nay" else "${item.daysRemaining} ngày"
+                val labelWidth = daysPaint.measureText(label) + w * 0.012f
+                val titleMax = note.width() - w * 0.028f - labelWidth
+                canvas.drawText(ellipsize(titlePaint, item.event.title, titleMax), noteLeft, baseline, titlePaint)
+                canvas.drawText(label, noteRight, baseline, daysPaint)
             }
         }
 
-        line(2100f)
-        text("Chúc gia đình một ngày bình an, thuận hòa.", 540f, 2190f, 29f, muted, true)
-        text("LỊCH - GIA ĐÌNH VIỆT", 540f, 2280f, 24f, ink)
+        // Right column: solar term, Tết countdown, auspicious hours.
+        val rightX = w * 0.79f
+        val rightMax = w * 0.30f
+        drawText("Tiết ${data.solarTerm}", rightX, h * 0.772f, w * 0.026f, ink, boldText = true, maxWidth = rightMax)
+        if (data.daysToTet >= 0) {
+            val tetLabel = if (data.daysToTet == 0L) "Hôm nay là Tết" else "Còn ${data.daysToTet} ngày tới Tết"
+            drawText(tetLabel, rightX, h * 0.795f, w * 0.026f, red, boldText = true, maxWidth = rightMax)
+        }
+        val hours = data.goodHours
+        val hoursPerLine = 3
+        val hourLines = hours.chunked(hoursPerLine).take(2)
+        hourLines.forEachIndexed { index, lineHours ->
+            val prefix = if (index == 0) "Giờ tốt: " else ""
+            drawText(prefix + lineHours.joinToString(", "), rightX, h * (0.818f + index * 0.018f), w * 0.0205f, ink, maxWidth = rightMax)
+        }
+
         return bitmap
     }
 
-    private fun loadDailyArtwork(context: Context, date: LocalDate): Bitmap? {
-        val available = runCatching { context.assets.list("art")?.toList().orEmpty() }.getOrDefault(emptyList())
-        val selected = CalendarArtworkSelector.select(date, available) ?: return null
-        return loadBitmap(context, "art/$selected")
+    private fun drawBackground(context: Context, canvas: Canvas, w: Float, h: Float) {
+        val wallpaperPaper = loadBitmap(context, "paper.jpg")
+        if (wallpaperPaper != null) {
+            drawCenterCrop(canvas, wallpaperPaper, RectF(0f, 0f, w, h))
+            wallpaperPaper.recycle()
+        } else {
+            canvas.drawColor(paper)
+        }
+        val vignette = Paint(Paint.ANTI_ALIAS_FLAG)
+        vignette.shader = LinearGradient(
+            0f, 0f, 0f, h,
+            intArrayOf(0x33A08560.toInt(), 0x00A08560, 0x00000000, 0x26A08560),
+            floatArrayOf(0f, 0.16f, 0.80f, 1f),
+            Shader.TileMode.CLAMP
+        )
+        canvas.drawRect(0f, 0f, w, h, vignette)
     }
 
-    private fun loadBitmap(context: Context, path: String): Bitmap? =
-        runCatching { context.assets.open(path).use { stream -> BitmapFactory.decodeStream(stream) } }.getOrNull()
+    private fun drawArtwork(context: Context, canvas: Canvas, artwork: String?, artRect: RectF) {
+        if (artwork == null) {
+            canvas.drawRoundRect(artRect, 18f, 18f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x22FFF2D8 })
+            return
+        }
+        val bitmap = loadBitmap(context, "art/$artwork") ?: return
+        val layer = canvas.saveLayer(artRect, null)
+        drawCenterCrop(canvas, bitmap, artRect)
+        bitmap.recycle()
+
+        // Fade the illustration into the parchment instead of framing it.
+        val horizontal = LinearGradient(
+            artRect.left, 0f, artRect.right, 0f,
+            intArrayOf(0x00FFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0x00FFFFFF),
+            floatArrayOf(0f, 0.14f, 0.86f, 1f),
+            Shader.TileMode.CLAMP
+        )
+        canvas.drawRect(artRect, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            shader = horizontal
+            xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN)
+        })
+        val vertical = LinearGradient(
+            0f, artRect.top, 0f, artRect.bottom,
+            intArrayOf(0x00FFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0x00FFFFFF),
+            floatArrayOf(0f, 0.12f, 0.86f, 1f),
+            Shader.TileMode.CLAMP
+        )
+        canvas.drawRect(artRect, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            shader = vertical
+            xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN)
+        })
+        canvas.restoreToCount(layer)
+    }
+
+    /** Draws [source] fitted into [dest] keeping its aspect ratio (centre crop). */
+    private fun drawCenterCrop(canvas: Canvas, source: Bitmap, dest: RectF) {
+        val destRatio = dest.width() / dest.height()
+        val sourceRatio = source.width.toFloat() / source.height.toFloat()
+        val src: Rect
+        if (sourceRatio > destRatio) {
+            val cropWidth = (source.height * destRatio).toInt().coerceAtLeast(1)
+            val left = (source.width - cropWidth) / 2
+            src = Rect(left, 0, left + cropWidth, source.height)
+        } else {
+            val cropHeight = (source.width / destRatio).toInt().coerceAtLeast(1)
+            val top = (source.height - cropHeight) / 2
+            src = Rect(0, top, source.width, top + cropHeight)
+        }
+        canvas.drawBitmap(source, src, dest, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            isFilterBitmap = true
+            isDither = true
+        })
+    }
+
+    private fun ellipsize(paint: Paint, value: String, maxWidth: Float): String {
+        if (paint.measureText(value) <= maxWidth) return value
+        var end = value.length
+        while (end > 1 && paint.measureText(value.substring(0, end) + "…") > maxWidth) end--
+        return value.substring(0, end).trimEnd() + "…"
+    }
+
+    private fun loadBitmap(context: Context, path: String): Bitmap? = runCatching {
+        context.assets.open(path).use { stream ->
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeStream(stream, null, bounds)
+            val options = BitmapFactory.Options().apply {
+                inSampleSize = sampleSize(bounds.outWidth, 1400)
+            }
+            context.assets.open(path).use { decodeStream ->
+                BitmapFactory.decodeStream(decodeStream, null, options)
+            }
+        }
+    }.getOrNull()
+
+    private fun sampleSize(width: Int, maxWidth: Int): Int {
+        var sample = 1
+        var current = width
+        while (current > maxWidth * 2) {
+            current /= 2
+            sample *= 2
+        }
+        return sample
+    }
 
     private fun loadTypeface(context: Context, path: String): Typeface? =
         runCatching { Typeface.createFromAsset(context.assets, path) }.getOrNull()
