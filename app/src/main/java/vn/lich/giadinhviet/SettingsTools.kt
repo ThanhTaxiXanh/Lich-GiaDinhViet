@@ -150,47 +150,43 @@ internal fun SolarLunarToolScreen(onBack: () -> Unit) {
         val day = dayText.toIntOrNull()
         val month = monthText.toIntOrNull()
         val year = yearText.toIntOrNull()
-        when {
-            day == null || month == null || year == null -> Text(
+        if (day == null || month == null || year == null) {
+            Text(
                 "Nhập đủ ngày, tháng, năm bằng bàn phím số.",
                 color = Muted, fontSize = 12.sp
             )
-
-            !lunarToSolarMode -> {
-                val lunar = DateTools.solarToLunar(day, month, year)
-                if (lunar == null) {
-                    Text("Ngày dương chưa hợp lệ. $RANGE_HINT", color = Red, fontSize = 12.sp)
-                } else {
-                    ResultCard(
-                        "Kết quả",
-                        listOf(
-                            "Ngày âm" to formatLunar(lunar),
-                            "Can Chi ngày" to lunar.canChiDay,
-                            "Can Chi tháng" to lunar.canChiMonth,
-                            "Can Chi năm" to lunar.canChiYear
-                        )
+        } else if (!lunarToSolarMode) {
+            val lunar = DateTools.solarToLunar(day, month, year)
+            if (lunar == null) {
+                Text("Ngày dương chưa hợp lệ. $RANGE_HINT", color = Red, fontSize = 12.sp)
+            } else {
+                ResultCard(
+                    "Kết quả",
+                    listOf(
+                        "Ngày âm" to formatLunar(lunar),
+                        "Can Chi ngày" to lunar.canChiDay,
+                        "Can Chi tháng" to lunar.canChiMonth,
+                        "Can Chi năm" to lunar.canChiYear
                     )
-                }
+                )
             }
-
-            else -> {
-                val solar = DateTools.lunarToSolar(day, month, year, leapMonth)
-                if (solar == null) {
-                    Text(
-                        "Ngày âm chưa hợp lệ: tháng âm chỉ có 29 hoặc 30 ngày, và tháng nhuận phải đúng năm. $RANGE_HINT",
-                        color = Red, fontSize = 12.sp
+        } else {
+            val solar = DateTools.lunarToSolar(day, month, year, leapMonth)
+            if (solar == null) {
+                Text(
+                    "Ngày âm chưa hợp lệ: tháng âm chỉ có 29 hoặc 30 ngày, và tháng nhuận phải đúng năm. $RANGE_HINT",
+                    color = Red, fontSize = 12.sp
+                )
+            } else {
+                val lunar = VietnameseLunarCalendar.fromSolar(solar)
+                ResultCard(
+                    "Kết quả",
+                    listOf(
+                        "Ngày dương" to formatDate(solar),
+                        "Thứ" to VietnameseWeekdays.full(solar),
+                        "Can Chi ngày" to lunar.canChiDay
                     )
-                } else {
-                    val lunar = VietnameseLunarCalendar.fromSolar(solar)
-                    ResultCard(
-                        "Kết quả",
-                        listOf(
-                            "Ngày dương" to formatDate(solar),
-                            "Thứ" to VietnameseWeekdays.full(solar),
-                            "Can Chi ngày" to lunar.canChiDay
-                        )
-                    )
-                }
+                )
             }
         }
     }
@@ -271,16 +267,16 @@ internal fun CanChiToolScreen(onBack: () -> Unit) {
         val year = yearText.toIntOrNull()
         val solar = if (day != null && month != null && year != null) DateTools.solarDate(day, month, year) else null
         val lunar = if (solar != null) VietnameseLunarCalendar.fromSolar(solar) else null
-        when {
-            day == null || month == null || year == null -> Text(
+        if (day == null || month == null || year == null) {
+            Text(
                 "Nhập đủ ngày, tháng, năm bằng bàn phím số.",
                 color = Muted, fontSize = 12.sp
             )
-
-            lunar == null -> Text("Ngày dương chưa hợp lệ. $RANGE_HINT", color = Red, fontSize = 12.sp)
-
-            else -> ResultCard(
-                "Ngày " + formatDate(solar!!),
+        } else if (solar == null || lunar == null) {
+            Text("Ngày dương chưa hợp lệ. $RANGE_HINT", color = Red, fontSize = 12.sp)
+        } else {
+            ResultCard(
+                "Ngày " + formatDate(solar),
                 listOf(
                     "Âm lịch" to formatLunar(lunar),
                     "Can Chi ngày" to lunar.canChiDay,
@@ -300,18 +296,17 @@ internal fun CanChiToolScreen(onBack: () -> Unit) {
             maxLength = 4
         )
         val birthYear = birthYearText.toIntOrNull()
-        when {
-            birthYear == null -> Text("Nhập năm sinh bằng bàn phím số.", color = Muted, fontSize = 12.sp)
-            else -> {
-                val canChi = DateTools.yearCanChi(birthYear)
-                if (canChi == null) {
-                    Text("Năm sinh chưa hợp lệ. $RANGE_HINT", color = Red, fontSize = 12.sp)
-                } else {
-                    ResultCard(
-                        "Năm " + birthYear,
-                        listOf("Can Chi năm" to canChi)
-                    )
-                }
+        if (birthYear == null) {
+            Text("Nhập năm sinh bằng bàn phím số.", color = Muted, fontSize = 12.sp)
+        } else {
+            val canChi = DateTools.yearCanChi(birthYear)
+            if (canChi == null) {
+                Text("Năm sinh chưa hợp lệ. $RANGE_HINT", color = Red, fontSize = 12.sp)
+            } else {
+                ResultCard(
+                    "Năm " + birthYear,
+                    listOf("Can Chi năm" to canChi)
+                )
             }
         }
     }
