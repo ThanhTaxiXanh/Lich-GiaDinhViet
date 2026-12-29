@@ -45,6 +45,10 @@ internal fun SettingsScreen(
     var autoUpdate by remember { mutableStateOf(preferences.getBoolean("auto_update_enabled", false)) }
     var reminders by remember { mutableStateOf(EventReminderScheduler.isEnabled(context)) }
     var lunarReminders by remember { mutableStateOf(EventReminderScheduler.isLunarDaysEnabled(context)) }
+    val timeStore = remember(context) { ReminderTimeStore(context) }
+    var reminderHour by remember { mutableStateOf(timeStore.hour()) }
+    var reminderMinute by remember { mutableStateOf(timeStore.minute()) }
+    var showTimeDialog by rememberSaveable { mutableStateOf(false) }
     var openTool by rememberSaveable { mutableStateOf<String?>(null) }
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -88,7 +92,8 @@ internal fun SettingsScreen(
 
             SwitchCard(
                 title = "Nhắc sự kiện gia đình",
-                description = "Thông báo khi đến ngày sinh nhật, ngày giỗ hoặc kỷ niệm, theo các mốc nhắc đã đặt cho từng sự kiện.",
+                description = "Thông báo khi đến ngày sinh nhật, ngày giỗ hoặc kỷ niệm, theo các mốc nhắc đã đặt cho từng sự kiện. Gửi sau " +
+                    ReminderTimeRules.label(reminderHour, reminderMinute) + ".",
                 checked = reminders,
                 onCheckedChange = { enabled ->
                     reminders = enabled
@@ -101,7 +106,8 @@ internal fun SettingsScreen(
 
             SwitchCard(
                 title = "Nhắc ngày Rằm và mùng Một",
-                description = "Thông báo vào ngày Rằm (15 âm lịch) và mùng Một âm lịch hằng tháng, kèm ngày âm và tiết khí của ngày. Mặc định tắt.",
+                description = "Thông báo vào ngày Rằm (15 âm lịch) và mùng Một âm lịch hằng tháng, kèm ngày âm và tiết khí của ngày. Mặc định tắt, gửi sau " +
+                    ReminderTimeRules.label(reminderHour, reminderMinute) + ".",
                 checked = lunarReminders,
                 onCheckedChange = { enabled ->
                     lunarReminders = enabled
@@ -110,6 +116,13 @@ internal fun SettingsScreen(
                         permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                     }
                 }
+            )
+
+            SettingCard(
+                title = "Giờ nhắc trong ngày",
+                description = "Đang đặt " + ReminderTimeRules.label(reminderHour, reminderMinute) +
+                    ". Thông báo nhắc chỉ được gửi sau giờ này; mở ứng dụng lại sẽ gửi bù nếu lúc đó điện thoại đang tắt. Chạm để đổi giờ.",
+                action = { showTimeDialog = true }
             )
 
             Heading("Tiện ích")
@@ -143,6 +156,21 @@ internal fun SettingsScreen(
             )
             Text("Phiên bản 0.2.0 · Lịch - Gia Đình Việt", color = Muted, fontSize = 12.sp)
         }
+    }
+
+    if (showTimeDialog) {
+        ReminderTimeDialog(
+            hour = reminderHour,
+            minute = reminderMinute,
+            onDismiss = { showTimeDialog = false },
+            onConfirm = { hour, minute ->
+                reminderHour = hour
+                reminderMinute = minute
+                timeStore.set(hour, minute)
+                EventReminderScheduler.reschedule(context)
+                showTimeDialog = false
+            }
+        )
     }
 }
 

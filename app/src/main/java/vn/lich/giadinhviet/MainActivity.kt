@@ -68,6 +68,12 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContent { MaterialTheme { CalendarApp() } }
     }
+
+    // Catch up a reminder that was missed while the phone was off or the app closed.
+    override fun onResume() {
+        super.onResume()
+        EventReminderScheduler.checkNow(this)
+    }
 }
 
 /**
@@ -97,6 +103,7 @@ private fun CalendarApp() {
     var monthTargetDate by rememberSaveable { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     var renderingWallpaper by remember { mutableStateOf(false) }
+    var applyingWallpaper by remember { mutableStateOf(false) }
 
     fun showWallpaperPreview() {
         if (renderingWallpaper) return
@@ -123,17 +130,26 @@ private fun CalendarApp() {
     }
 
     fun applyWallpaper(bitmap: android.graphics.Bitmap) {
-        try {
-            WallpaperManager.getInstance(context)
-                .setBitmap(bitmap, null, true, WallpaperManager.FLAG_LOCK)
-            Toast.makeText(context, "Đã đặt ảnh lịch cho màn hình khóa.", Toast.LENGTH_LONG).show()
-            previewBitmap = null
-        } catch (e: Exception) {
-            Toast.makeText(
-                context,
-                "Không thể đặt ảnh lịch: " + (e.localizedMessage ?: "lỗi hệ thống"),
-                Toast.LENGTH_LONG
-            ).show()
+        if (applyingWallpaper) return
+        applyingWallpaper = true
+        scope.launch {
+            val error = withContext(Dispatchers.IO) {
+                runCatching {
+                    WallpaperManager.getInstance(context)
+                        .setBitmap(bitmap, null, true, WallpaperManager.FLAG_LOCK)
+                }.exceptionOrNull()
+            }
+            applyingWallpaper = false
+            if (error == null) {
+                Toast.makeText(context, "Đã đặt ảnh lịch cho màn hình khóa.", Toast.LENGTH_LONG).show()
+                previewBitmap = null
+            } else {
+                Toast.makeText(
+                    context,
+                    "Không thể đặt ảnh lịch: " + (error.localizedMessage ?: "lỗi hệ thống"),
+                    Toast.LENGTH_LONG
+                ).show()
+            }
         }
     }
 
@@ -212,7 +228,7 @@ private fun CalendarApp() {
                     }
                 )
             }
-            if (renderingWallpaper) {
+            if (renderingWallpaper || applyingWallpaper) {
                 LinearProgressIndicator(
                     modifier = Modifier.fillMaxWidth().align(Alignment.TopCenter)
                 )

@@ -21,6 +21,7 @@ import androidx.work.WorkManager
 import androidx.work.Worker
 import androidx.work.WorkerParameters
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.temporal.ChronoUnit
 import java.util.concurrent.TimeUnit
 
@@ -29,11 +30,16 @@ import java.util.concurrent.TimeUnit
  * reminder milestones fall on today and, when enabled, the lunar days Rằm and
  * mùng Một. Each event occurrence, milestone or lunar day has its own key, so
  * reopening or restarting the app never posts the same reminder twice.
+ *
+ * Reminders are only posted once the chosen time of day (07:00 by default) has
+ * passed; a run that wakes up earlier defers itself to that time, and the app
+ * checks again whenever it is opened so a missed morning is caught up.
  */
 object EventReminderScheduler {
     const val CHANNEL_ID = "family_event_reminders"
     private const val PERIODIC_WORK = "family_event_reminder_periodic"
     private const val IMMEDIATE_WORK = "family_event_reminder_now"
+    private const val DUE_WORK = "family_event_reminder_due"
     private const val PREFS = "reminder_settings_v1"
     private const val KEY_ENABLED = "reminders_enabled"
     private const val KEY_LUNAR_ENABLED = "lunar_reminders_enabled"
@@ -56,6 +62,32 @@ object EventReminderScheduler {
     private fun prefs(context: Context) =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
+    /** Checks reminders right now, for example when the app comes back to the foreground. */
+    fun checkNow(context: Context) {
+        if (!isEnabled(context) && !isLunarDaysEnabled(context)) return
+        WorkManager.getInstance(context).enqueueUniqueWork(
+            IMMEDIATE_WORK, ExistingWorkPolicy.REPLACE,
+            OneTimeWorkRequestBuilder<EventReminderWorker>().build()
+        )
+    }
+
+    /** Re-applies the schedule after the chosen time of day changed. */
+    fun reschedule(context: Context) {
+        if (!isEnabled(context) && !isLunarDaysEnabled(context)) return
+        WorkManager.getInstance(context).cancelUniqueWork(DUE_WORK)
+        checkNow(context)
+    }
+
+    /** Comes back once today's chosen reminder time has passed. */
+    internal fun deferUntilDue(context: Context, delayMillis: Long) {
+        val request = OneTimeWorkRequestBuilder<EventReminderWorker>()
+            .setInitialDelay(delayMillis.coerceAtLeast(0L), TimeUnit.MILLISECONDS)
+            .build()
+        WorkManager.getInstance(context).enqueueUniqueWork(
+            DUE_WORK, ExistingWorkPolicy.REPLACE, request
+        )
+    }
+
     /** The daily worker runs while either kind of reminder is switched on. */
     private fun syncWork(context: Context) {
         val workManager = WorkManager.getInstance(context)
@@ -73,6 +105,7 @@ object EventReminderScheduler {
         } else {
             workManager.cancelUniqueWork(PERIODIC_WORK)
             workManager.cancelUniqueWork(IMMEDIATE_WORK)
+            workManager.cancelUniqueWork(DUE_WORK)
         }
     }
 }
@@ -90,9 +123,22 @@ class EventReminderWorker(
         val eventsEnabled = EventReminderScheduler.isEnabled(context)
         val lunarEnabled = EventReminderScheduler.isLunarDaysEnabled(context)
         if (!eventsEnabled && !lunarEnabled) return Result.success()
+
+        val now = LocalDateTime.now()
+        val timeStore = ReminderTimeStore(context)
+        val hour = timeStore.hour()
+        val minute = timeStore.minute()
+        if (!ReminderTimeRules.isDue(now, hour, minute)) {
+            // Too early for today's reminders: come back once the chosen time has passed.
+            EventReminderScheduler.deferUntilDue(
+                context, ReminderTimeRules.millisUntilDue(now, hour, minute)
+            )
+            return Result.success()
+        }
+
         ensureChannel(context)
 
-        val today = LocalDate.now()
+        val today = now.toLocalDate()
         val state = context.getSharedPreferences("reminder_state_v1", Context.MODE_PRIVATE)
         val editor = state.edit()
         val notifiedKeys = state.all.keys
