@@ -161,13 +161,15 @@ internal fun TodayScreen(
             bitmap = bitmap,
             onDismiss = { shareBitmap = null },
             onShare = {
-                val opened = CalendarImageSharer.share(context, bitmap, date)
-                Toast.makeText(
-                    context,
-                    if (opened) "Đã mở khay chia sẻ." else "Không mở được khay chia sẻ.",
-                    Toast.LENGTH_SHORT
-                ).show()
                 shareBitmap = null
+                scope.launch {
+                    val opened = CalendarImageSharer.share(context, bitmap, date)
+                    Toast.makeText(
+                        context,
+                        if (opened) "Đã mở khay chia sẻ." else "Không mở được khay chia sẻ.",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
             }
         )
     }

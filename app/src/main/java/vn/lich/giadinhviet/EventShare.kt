@@ -44,7 +44,10 @@ internal fun shareEventText(context: Context, event: FamilyEvent, today: LocalDa
         putExtra(Intent.EXTRA_SUBJECT, event.title)
         putExtra(Intent.EXTRA_TEXT, EventShareText.build(event, today))
     }
-    runCatching { context.startActivity(Intent.createChooser(send, "Chia sẻ sự kiện")) }
+    val chooser = Intent.createChooser(send, "Chia sẻ sự kiện").apply {
+        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    }
+    runCatching { context.startActivity(chooser) }
         .onFailure {
             Toast.makeText(context, "Không mở được khay chia sẻ.", Toast.LENGTH_SHORT).show()
         }

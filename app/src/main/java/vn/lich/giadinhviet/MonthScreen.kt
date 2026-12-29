@@ -196,14 +196,16 @@ internal fun MonthScreen(
             bitmap = shareBitmapValue,
             onDismiss = { shareBitmap = null; shareDate = null },
             onShare = {
-                val opened = CalendarImageSharer.share(context, shareBitmapValue, shareDateValue)
-                Toast.makeText(
-                    context,
-                    if (opened) "Đã mở khay chia sẻ." else "Không mở được khay chia sẻ.",
-                    Toast.LENGTH_SHORT
-                ).show()
                 shareBitmap = null
                 shareDate = null
+                scope.launch {
+                    val opened = CalendarImageSharer.share(context, shareBitmapValue, shareDateValue)
+                    Toast.makeText(
+                        context,
+                        if (opened) "Đã mở khay chia sẻ." else "Không mở được khay chia sẻ.",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
             }
         )
     }
