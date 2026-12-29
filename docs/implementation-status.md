@@ -26,8 +26,11 @@
 - Backup and restore of the family-event book through the system file picker (JSON file with format and
   version header): import asks before overwriting and leaves existing events untouched when the file is
   invalid. Reached from the "Sao lưu và quyền riêng tư" card in the Settings tab.
+- Share the calendar card of the viewed day (Today tab and the selected day in the Month tab) as a
+  1080×2400 PNG rendered from the same data as the lock-screen image, with a preview dialog before the
+  Android share sheet opens (image shared through a FileProvider cache URI, no storage permission needed).
 - Unit tests for the calendar engine, almanac values, data provider, event recurrence, storage codec,
-  prayer library, date tools, widget texts and backup format.
+  prayer library, date tools, widget texts, backup format and share labels.
 - Documentation: project audit, reference analysis, lock-screen design spec, lunar validation, roadmap.
 
 ## Not verified / pending

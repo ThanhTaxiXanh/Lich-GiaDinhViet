@@ -1,5 +1,7 @@
 package vn.lich.giadinhviet
 
+import android.graphics.Bitmap
+import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -16,7 +18,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -49,6 +53,8 @@ internal fun MonthScreen(today: LocalDate, events: List<FamilyEvent>) {
     val eventList = events.toList()
     val context = LocalContext.current
     val artwork = remember { availableArtwork(context) }
+    var shareDate by remember { mutableStateOf<LocalDate?>(null) }
+    var shareBitmap by remember { mutableStateOf<Bitmap?>(null) }
 
     Page {
         Row(
@@ -105,6 +111,16 @@ internal fun MonthScreen(today: LocalDate, events: List<FamilyEvent>) {
             CalendarDataProvider.build(picked, eventList, artwork)
         }
         CalendarCard(data)
+        OutlinedButton(
+            onClick = {
+                shareDate = picked
+                shareBitmap = WallpaperRenderer.render(context, picked, eventList)
+            },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Icon(Icons.Default.Share, contentDescription = null)
+            Text("Chia sẻ tờ lịch ngày đã chọn", Modifier.padding(start = 6.dp), fontSize = 13.sp)
+        }
         if (data.eventsToday.isEmpty()) {
             Text("Chưa có sự kiện trong ngày này.", color = Muted)
         } else {
@@ -112,5 +128,25 @@ internal fun MonthScreen(today: LocalDate, events: List<FamilyEvent>) {
                 Text("• " + event.title + " · " + event.type.label, color = Ink)
             }
         }
+    }
+
+    val shareBitmapValue = shareBitmap
+    val shareDateValue = shareDate
+    if (shareBitmapValue != null && shareDateValue != null) {
+        CalendarShareDialog(
+            date = shareDateValue,
+            bitmap = shareBitmapValue,
+            onDismiss = { shareBitmap = null; shareDate = null },
+            onShare = {
+                val opened = CalendarImageSharer.share(context, shareBitmapValue, shareDateValue)
+                Toast.makeText(
+                    context,
+                    if (opened) "Đã mở khay chia sẻ." else "Không mở được khay chia sẻ.",
+                    Toast.LENGTH_SHORT
+                ).show()
+                shareBitmap = null
+                shareDate = null
+            }
+        )
     }
 }

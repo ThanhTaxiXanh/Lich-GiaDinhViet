@@ -1,5 +1,7 @@
 package vn.lich.giadinhviet
 
+import android.graphics.Bitmap
+import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -10,6 +12,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Fullscreen
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Wallpaper
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedButton
@@ -52,6 +55,7 @@ internal fun TodayScreen(
         }.sortedBy { it.third }.take(5)
     }
     var fullscreen by remember { mutableStateOf(false) }
+    var shareBitmap by remember { mutableStateOf<Bitmap?>(null) }
 
     Page {
         CalendarCard(data)
@@ -65,6 +69,13 @@ internal fun TodayScreen(
                 Text("Ảnh khóa", Modifier.padding(start = 6.dp), fontSize = 13.sp)
             }
         }
+        OutlinedButton(
+            onClick = { shareBitmap = WallpaperRenderer.render(context, date, eventList) },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Icon(Icons.Default.Share, contentDescription = null)
+            Text("Chia sẻ tờ lịch", Modifier.padding(start = 6.dp), fontSize = 13.sp)
+        }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Heading("Sự kiện gia đình sắp tới")
             TextButton(onClick = onGoToEvents) { Text("Sổ sự kiện", fontSize = 13.sp) }
@@ -75,6 +86,23 @@ internal fun TodayScreen(
         upcoming.forEach { (event, occurrence, days) ->
             UpcomingEventRow(event, occurrence, days)
         }
+    }
+
+    shareBitmap?.let { bitmap ->
+        CalendarShareDialog(
+            date = date,
+            bitmap = bitmap,
+            onDismiss = { shareBitmap = null },
+            onShare = {
+                val opened = CalendarImageSharer.share(context, bitmap, date)
+                Toast.makeText(
+                    context,
+                    if (opened) "Đã mở khay chia sẻ." else "Không mở được khay chia sẻ.",
+                    Toast.LENGTH_SHORT
+                ).show()
+                shareBitmap = null
+            }
+        )
     }
 
     if (fullscreen) {
