@@ -12,119 +12,123 @@ import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 import java.util.Locale
 
-/** Draws the lock-screen calendar as a single vintage Vietnamese calendar sheet. */
+/** Vintage paper calendar artwork composed for Android lock screens. */
 object WallpaperRenderer {
     private val paper = 0xFFF0DDB8.toInt()
-    private val ink = 0xFF173B4A.toInt()
-    private val red = 0xFF9F3329.toInt()
-    private val muted = 0xFF70583F.toInt()
-    private val rule = 0xFF9B8058.toInt()
+    private val ink = 0xFF172F3B.toInt()
+    private val red = 0xFF9D3029.toInt()
+    private val brown = 0xFF72583F.toInt()
+    private val border = 0xFF9B8059.toInt()
 
     fun render(context: Context, date: LocalDate, events: List<FamilyEvent> = emptyList()): Bitmap {
-        val bitmap = Bitmap.createBitmap(1080, 2400, Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(bitmap)
-        val bounds = Rect(0, 0, bitmap.width, bitmap.height)
+        val out = Bitmap.createBitmap(1080, 2400, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(out)
         val paperImage = loadBitmap(context, "paper.jpg")
-        if (paperImage != null) {
-            canvas.drawBitmap(paperImage, null, bounds, Paint(Paint.ANTI_ALIAS_FLAG).apply { isFilterBitmap = true })
+        if (paperImage == null) canvas.drawColor(paper) else {
+            canvas.drawBitmap(paperImage, null, Rect(0, 0, 1080, 2400),
+                Paint(Paint.ANTI_ALIAS_FLAG).apply { isFilterBitmap = true })
             paperImage.recycle()
-        } else canvas.drawColor(paper)
-
-        canvas.drawRect(0f, 0f, 1080f, 2400f, Paint().apply { color = 0x22FFF4D9 })
-        canvas.drawRoundRect(RectF(34f, 34f, 1046f, 2366f), 22f, 22f,
-            Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x36FFF8E8 })
-        canvas.drawRoundRect(RectF(52f, 52f, 1028f, 2348f), 16f, 16f,
-            Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = rule; style = Paint.Style.STROKE; strokeWidth = 2.5f
-            })
-        val grain = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x18785B35 }
-        for (i in 0 until 220) {
-            canvas.drawCircle(76f + (i * 137 % 928), 76f + (i * 251 % 2240),
-                if (i % 6 == 0) 2f else 1f, grain)
         }
-
+        canvas.drawRect(0f, 0f, 1080f, 2400f, Paint().apply { color = 0x20FFF3D5 })
+        canvas.drawRoundRect(RectF(32f, 32f, 1048f, 2368f), 18f, 18f,
+            Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x28FFF8E9 })
+        canvas.drawRoundRect(RectF(52f, 52f, 1028f, 2348f), 12f, 12f,
+            Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = border; style = Paint.Style.STROKE; strokeWidth = 2.5f
+            })
         val serif = loadTypeface(context, "fonts/Playfair.ttf") ?: Typeface.create("serif", Typeface.NORMAL)
         val bold = loadTypeface(context, "fonts/BeVietnamPro-Bold.ttf") ?: Typeface.create("serif", Typeface.BOLD)
         val italic = loadTypeface(context, "fonts/Playfair-Italic.ttf") ?: Typeface.create("serif", Typeface.ITALIC)
-        fun text(value: String, x: Float, y: Float, size: Float, color: Int = ink,
-                 face: Typeface = serif, align: Paint.Align = Paint.Align.CENTER) {
-            canvas.drawText(value, x, y, Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                textSize = size; this.color = color; typeface = face; textAlign = align
+        fun txt(s: String, x: Float, y: Float, size: Float, color: Int = ink,
+                type: Typeface = serif, align: Paint.Align = Paint.Align.CENTER) {
+            canvas.drawText(s, x, y, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                textSize = size; this.color = color; typeface = type; textAlign = align
             })
         }
-        fun ruleLine(y: Float, left: Float = 100f, right: Float = 980f) {
-            canvas.drawLine(left, y, right, y, Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = rule; strokeWidth = 2.2f
+        fun line(y: Float, x1: Float = 105f, x2: Float = 975f) {
+            canvas.drawLine(x1, y, x2, y, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = border; strokeWidth = 2f
             })
         }
-        fun ornament(y: Float) {
-            ruleLine(y, 155f, 925f)
-            canvas.drawCircle(540f, y, 8f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = red })
-            canvas.drawCircle(540f, y, 15f, Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = rule; style = Paint.Style.STROKE; strokeWidth = 1.5f
+        fun divider(y: Float) {
+            line(y, 165f, 915f)
+            canvas.drawCircle(540f, y, 7f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = red })
+            canvas.drawCircle(540f, y, 14f, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = border; style = Paint.Style.STROKE; strokeWidth = 1.5f
             })
-            canvas.drawLine(125f, y - 8f, 145f, y + 8f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = rule; strokeWidth = 2f })
-            canvas.drawLine(935f, y - 8f, 955f, y + 8f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = rule; strokeWidth = 2f })
         }
 
         val lunar = VietnameseLunarCalendar.fromSolar(date)
         val weekday = date.dayOfWeek.getDisplayName(java.time.format.TextStyle.FULL, Locale("vi", "VN"))
             .replaceFirstChar { it.uppercase(Locale("vi", "VN")) }
 
-        // Keep the upper portion quiet: the phone's own lock-screen clock is rendered above this artwork.
-        text("✦  LỊCH GIA ĐÌNH VIỆT  ✦", 540f, 485f, 30f, muted, bold)
-        val artRect = RectF(145f, 535f, 935f, 1125f)
-        val art = loadDailyArtwork(context, date)
-        if (art != null) {
-            drawCenterCrop(canvas, art, artRect)
-            art.recycle()
-            canvas.drawRoundRect(artRect, 12f, 12f, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        // Leave the top safe area for the operating system clock and date.
+        txt("LỊCH - GIA ĐÌNH VIỆT", 540f, 485f, 27f, brown, bold)
+        val artworkBox = RectF(125f, 525f, 955f, 1110f)
+        val artwork = loadDailyArtwork(context, date)
+        if (artwork != null) {
+            drawCenterCrop(canvas, artwork, artworkBox)
+            artwork.recycle()
+            canvas.drawRoundRect(artworkBox, 8f, 8f, Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 color = 0x997B6040.toInt(); style = Paint.Style.STROKE; strokeWidth = 3f
             })
         } else {
-            canvas.drawRoundRect(artRect, 12f, 12f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFE6D2A9.toInt() })
-            text("TRANH MINH HỌA THEO NGÀY", 540f, 825f, 32f, muted, bold)
+            canvas.drawRoundRect(artworkBox, 8f, 8f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFE7D5B0.toInt() })
+            txt("TRANH LỊCH THEO NGÀY", 540f, 825f, 32f, brown, bold)
         }
 
-        ornament(1165f)
-        text(weekday.uppercase(Locale("vi", "VN")), 540f, 1235f, 36f, muted, bold)
-        text(date.dayOfMonth.toString(), 540f, 1515f, 250f, ink, bold)
-        text("THÁNG ${date.monthValue}  ·  NĂM ${date.year}", 540f, 1580f, 36f, muted, bold)
-        text("Ngày âm lịch  ${lunar.day} tháng ${lunar.month}", 540f, 1650f, 43f, red, bold)
+        divider(1150f)
+        txt(weekday.uppercase(Locale("vi", "VN")), 540f, 1220f, 34f, brown, bold)
+        // Gregorian date is the visual anchor, as in a tear-off paper calendar.
+        txt(date.dayOfMonth.toString(), 540f, 1510f, 260f, ink, bold)
+        txt("THÁNG ${date.monthValue}  NĂM ${date.year}", 540f, 1575f, 34f, brown, bold)
+        txt("ÂM LỊCH  ·  ${lunar.day} THÁNG ${lunar.month}", 540f, 1650f, 40f, red, bold)
 
-        val canChiBox = RectF(150f, 1690f, 930f, 1790f)
-        canvas.drawRoundRect(canChiBox, 12f, 12f, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        val canChi = RectF(145f, 1690f, 935f, 1785f)
+        canvas.drawRoundRect(canChi, 8f, 8f, Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = 0x18FFFFFF; style = Paint.Style.FILL
         })
-        canvas.drawRoundRect(canChiBox, 12f, 12f, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        canvas.drawRoundRect(canChi, 8f, 8f, Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = red; style = Paint.Style.STROKE; strokeWidth = 2.5f
         })
-        text("CAN CHI  ·  ${lunar.canChiDay}", 540f, 1753f, 35f, red, bold)
-        text("Năm ${lunar.canChiYear}" + if (lunar.isLeapMonth) "  ·  Tháng nhuận" else "", 540f, 1835f, 29f, muted)
+        txt("NGÀY ${lunar.canChiDay}   ·   NĂM ${lunar.canChiYear}", 540f, 1750f, 31f, red, bold)
+        txt(if (lunar.isLeapMonth) "Tháng nhuận" else "Lịch Âm Việt Nam", 540f, 1830f, 25f, brown)
 
-        ornament(1885f)
-        text("Gìn giữ nếp nhà, trân trọng từng ngày.", 540f, 1950f, 32f, ink, italic)
-        text("SỰ KIỆN GIA ĐÌNH", 540f, 2030f, 30f, red, bold)
+        divider(1875f)
+        txt("Gìn giữ nếp nhà, trân trọng từng ngày.", 540f, 1940f, 30f, ink, italic)
+        txt("VIỆC NHÀ & NGÀY ĐÁNG NHỚ", 540f, 2010f, 27f, red, bold)
 
         val upcoming = events.mapNotNull { event ->
-            val eventDate = runCatching { LocalDate.parse(event.date) }.getOrNull() ?: return@mapNotNull null
-            val remaining = ChronoUnit.DAYS.between(date, eventDate)
-            if (remaining < 0) null else Triple(event, eventDate, remaining)
+            val eventDate = runCatching { LocalDate.parse(event.date) }.getOrNull()
+                ?: return@mapNotNull null
+            val days = ChronoUnit.DAYS.between(date, eventDate)
+            if (days < 0) null else Triple(event, eventDate, days)
         }.sortedBy { it.third }.take(2)
+
         if (upcoming.isEmpty()) {
-            text("Sinh nhật  ·  Ngày giỗ  ·  Kỷ niệm", 540f, 2100f, 27f, muted)
+            noteCard(canvas, RectF(130f, 2040f, 950f, 2180f), border)
+            txt("Sinh nhật  ·  Ngày giỗ  ·  Kỷ niệm", 540f, 2120f, 27f, brown)
         } else {
-            upcoming.forEachIndexed { index, item ->
-                val y = 2100f + index * 55f
-                text(item.first.title.take(25), 155f, y, 25f, ink, bold, Paint.Align.LEFT)
-                text(if (item.third == 0L) "Hôm nay" else "Còn ${item.third} ngày",
-                    925f, y, 24f, red, bold, Paint.Align.RIGHT)
+            upcoming.forEachIndexed { i, item ->
+                val top = 2035f + i * 112f
+                noteCard(canvas, RectF(130f, top, 950f, top + 100f), border)
+                txt(item.first.title.take(28), 175f, top + 43f, 26f, ink, bold, Paint.Align.LEFT)
+                txt(if (item.third == 0L) "Hôm nay" else "Còn ${item.third} ngày",
+                    905f, top + 76f, 22f, red, bold, Paint.Align.RIGHT)
             }
         }
-        ruleLine(2225f)
-        text("Giờ tốt  ·  Tiết khí  ·  Ngày lành", 540f, 2280f, 25f, muted)
-        text("LỊCH - GIA ĐÌNH VIỆT", 540f, 2330f, 20f, ink, bold)
-        return bitmap
+        line(2260f)
+        txt("LỊCH GIA ĐÌNH VIỆT", 540f, 2315f, 21f, brown, bold)
+        return out
+    }
+
+    private fun noteCard(canvas: Canvas, rect: RectF, border: Int) {
+        canvas.drawRoundRect(rect, 5f, 5f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x38FFFDF4 })
+        canvas.drawRoundRect(rect, 5f, 5f, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = border; style = Paint.Style.STROKE; strokeWidth = 1.7f
+        })
+        // Small red pin at the top edge gives the event panel a pinned-note appearance.
+        canvas.drawCircle(rect.centerX(), rect.top + 5f, 7f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF9D3029.toInt() })
     }
 
     private fun drawCenterCrop(canvas: Canvas, bitmap: Bitmap, destination: RectF) {
@@ -146,8 +150,8 @@ object WallpaperRenderer {
 
     private fun loadDailyArtwork(context: Context, date: LocalDate): Bitmap? {
         val files = runCatching { context.assets.list("art")?.toList().orEmpty() }.getOrDefault(emptyList())
-        val name = CalendarArtworkSelector.select(date, files) ?: return null
-        return loadBitmap(context, "art/$name")
+        val selected = CalendarArtworkSelector.select(date, files) ?: return null
+        return loadBitmap(context, "art/$selected")
     }
 
     private fun loadBitmap(context: Context, path: String): Bitmap? =
