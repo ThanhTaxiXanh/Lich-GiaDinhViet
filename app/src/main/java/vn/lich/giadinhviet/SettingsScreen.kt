@@ -32,7 +32,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 @Composable
-internal fun SettingsScreen(context: Context, onWallpaper: () -> Unit) {
+internal fun SettingsScreen(context: Context, onWallpaper: () -> Unit, onEventsChanged: () -> Unit) {
     val preferences = remember(context) {
         context.getSharedPreferences("wallpaper_settings_v1", Context.MODE_PRIVATE)
     }
@@ -55,6 +55,7 @@ internal fun SettingsScreen(context: Context, onWallpaper: () -> Unit) {
         "solar_lunar" -> SolarLunarToolScreen { openTool = null }
         "distance" -> DayDistanceToolScreen { openTool = null }
         "can_chi" -> CanChiToolScreen { openTool = null }
+        "backup" -> BackupScreen(onBack = { openTool = null }, onEventsChanged = onEventsChanged)
         else -> Page {
             Heading("Cài đặt ứng dụng")
             SettingCard("Ảnh lịch màn hình khóa", "Tạo ảnh và xem trước trước khi áp dụng.", onWallpaper)
@@ -104,7 +105,11 @@ internal fun SettingsScreen(context: Context, onWallpaper: () -> Unit) {
             SettingCard("Lịch đỏ và ngày lễ", "Công cụ được mở rộng trong các giai đoạn tiếp theo.", {})
             SettingCard("Mốc kỷ niệm gia đình", "Công cụ được mở rộng trong các giai đoạn tiếp theo.", {})
             WidgetSettingsCard(context)
-            SettingCard("Sao lưu và quyền riêng tư", "Dữ liệu sự kiện ở phiên bản này được lưu cục bộ trên thiết bị, không gửi lên máy chủ.", {})
+            SettingCard(
+                "Sao lưu và quyền riêng tư",
+                "Xuất sổ sự kiện ra tệp, nhập lại từ tệp; dữ liệu chỉ nằm trên máy, không gửi lên máy chủ.",
+                { openTool = "backup" }
+            )
             Text("Phiên bản 0.2.0 · Lịch - Gia Đình Việt", color = Muted, fontSize = 12.sp)
         }
     }

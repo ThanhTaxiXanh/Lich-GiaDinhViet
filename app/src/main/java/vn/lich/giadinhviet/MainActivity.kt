@@ -75,6 +75,12 @@ private fun CalendarApp() {
         previewBitmap = WallpaperRenderer.render(context, today, events.toList())
     }
 
+    fun reloadEvents() {
+        events.clear()
+        events.addAll(store.readAll())
+        CalendarWidgetRenderer.updateAll(context)
+    }
+
     fun applyWallpaper(bitmap: android.graphics.Bitmap) {
         try {
             WallpaperManager.getInstance(context)
@@ -149,7 +155,7 @@ private fun CalendarApp() {
                     }
                 )
                 MainTab.PRAYERS -> PrayersScreen()
-                MainTab.SETTINGS -> SettingsScreen(context, ::showWallpaperPreview)
+                MainTab.SETTINGS -> SettingsScreen(context, ::showWallpaperPreview, ::reloadEvents)
             }
         }
     }

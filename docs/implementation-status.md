@@ -34,7 +34,10 @@
 - Home-screen calendar widget (appwidget) showing solar date, lunar date, Can Chi and the nearest family
   event; refreshed by the system periodically (30 min) and immediately on date, time, time-zone, boot and
   event changes; on/off switch, one-tap add and manual instructions live in the Settings tab.
+- Backup and restore of the family-event book through the system file picker (JSON file with format and
+  version header): import asks before overwriting and leaves existing events untouched when the file is
+  invalid. Reached from the "Sao lưu và quyền riêng tư" card in the Settings tab.
 - Settings utilities still to build: "Tra cứu ngày tốt", "Lịch đỏ và ngày lễ", "Mốc kỷ niệm gia đình".
-- Backup/restore and release signing remain for later phases.
+- Release signing remains for a later phase.
 - `docs/DemoGiaoDienj.mp4` has not been analysed (no video tool in this environment).
 - iOS shell retained, iOS CI paused.
