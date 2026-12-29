@@ -21,12 +21,13 @@ APK: `app/build/outputs/apk/debug/app-debug.apk`.
 
 ## Android-first roadmap
 
-1. Vietnamese lunar conversion verified against reference vectors, including leap months ~~and solar terms~~ (see `docs/LUNAR_CALENDAR_VALIDATION.md`).
+1. Vietnamese lunar conversion verified against reference vectors, including leap months, solar terms, hoàng đạo/giờ hoàng đạo and the day-29 rule for a 30th lunar day in a short month (see `docs/LUNAR_CALENDAR_VALIDATION.md`).
 2. Lock-screen calendar renderer rebuilt to the supplied parchment layout, typography, lunar information and family countdowns (`docs/LOCKSCREEN_DESIGN_SPEC.md`).
 3. Lock-screen wallpaper preview/apply and opt-in daily refresh with WorkManager plus boot/date/time/time-zone handling (OEM background restrictions still require device validation).
-4. Five-tab experience: Today and Month show the shared tờ lịch card, Events manage typed/lunar/repeating family events, Settings holds wallpaper and reminder controls. Prayer text is still pending.
-5. Event reminders: opt-in daily check, Android 13 notification permission, one notification per occurrence.
-6. Next: verified prayer text, Settings utilities, home-screen widget, backup/restore, image sharing, then Xiaomi/Redmi/POCO Android 13 acceptance.
+4. Five-tab experience: Today and Month show the shared tờ lịch card, Events manage typed/lunar/repeating family events with photos and text sharing, Prayers hold the written văn khấn library, Settings holds wallpaper, reminder and utility controls.
+5. Event reminders: opt-in daily check with a chosen time of day, multiple milestones per event, Rằm/mùng Một reminders, Android 13 notification permission, one notification per occurrence and milestone, and catch-up when the app is reopened.
+6. Utilities delivered: Âm ↔ Dương conversion, day distance, Can Chi lookup, good-day lookup, holiday calendar, home-screen widget, backup/restore of the event book, per-day illustration, day notes and calendar image sharing.
+7. Next: device acceptance on Xiaomi/Redmi/POCO Android 13, instrumented tests, asset rights check and the signed release package.
 
 ## Documentation
 

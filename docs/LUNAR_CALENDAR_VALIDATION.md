@@ -14,7 +14,10 @@ Engine: `VietnameseLunarCalendar` (UTC+7) and `VietnameseAlmanac`.
 - **Can Chi**: day from the Julian day number (`(jd + 9) % 10`, `(jd + 1) % 12`), month from the lunar
   year and month (`(year * 12 + month + 3) % 10`, `(month + 1) % 12`), year from
   `(year + 6) % 10`, `(year + 8) % 12`.
-- **Tiết khí**: current solar term = `floor(sunLongitude° / 15)` mapped to the 24 Vietnamese names.
+- **Tiết khí**: a date takes the term that begins on it when the sun's longitude (at local midnight at
+  both ends of that date) crosses a multiple of 15° during the day, which is how printed almanacs mark
+  the first day of a term; on other days it is the term in effect at that day's midnight. The 24 terms
+  are `floor(sunLongitude° / 15)` mapped to the Vietnamese names.
 - **Hoàng đạo / hắc đạo**: 12 Trực cycle; hoàng đạo = Trừ, Định, Chấp, Thành, Khai. Month branch from the
   lunar month (tháng Giêng = Dần … tháng 11 = Tý).
 - **Giờ hoàng đạo**: Vietnamese almanac table; the six auspicious branches for a Tý day are Tý, Sửu, Mão,
@@ -41,6 +44,9 @@ are not shown.
 | `goodHoursMatchReferenceCalendarDays` | both design-reference days | PASS |
 | `goodHoursAlwaysGiveSixDistinctHours` | 60 consecutive days | PASS |
 | `solarTermsMatchKnownDates` | Đông chí, Tiểu hàn, Lập xuân, Tiểu thử, Thu phân | PASS |
+| `solarTermChangesOnTheDayTheSunCrossesItsBoundary` | every day of 2026: a new term is shown exactly on the days the sun crosses a boundary; 13–17 days between terms; 23–25 changes in the year | PASS (CI) |
+| `lunarDayThirtyFallsBackToLastDayOfShortMonth` | a day-30 anniversary falls on the 29th in a year whose month has 29 days | PASS (CI) |
+| `lunarAnchorFindsADayThirtyYearForAShortMonth` | anchor for a day-30 event finds a year whose month has 30 days | PASS (CI) |
 | `tetCountdownMatchesReferenceCalendar` | 40 / 39 days, 0 on Tết | PASS |
 | `hoangDaoFollowsTrucCycle` | Trực of month 11 and month 1 | PASS |
 
@@ -56,6 +62,10 @@ are not shown.
   the widely used Vietnamese almanac implementations derived from this algorithm).
 - Leap-month lunar events (a giỗ that fell in a leap month) recur in the regular month of the same
   number; the leap month occurrence is not duplicated. This is documented behaviour, not an error.
+- A lunar observance on the 30th day of a month that has only 29 days in a given year is kept on the
+  29th (the last day of that month), following the common Vietnamese custom for a short month ("tháng
+  thiếu"). The event editor stores the anchor date from the nearest year whose that month has 30 days so
+  the event keeps its 30th lunar day.
 - Giờ hoàng đạo and hoàng đạo/hắc đạo follow the tables cited above; other schools (dị bản) may label
   individual days differently. The app shows one documented calculation and never mixes two engines.
 - "Ngày tốt theo từng việc", "hướng xuất hành" and similar tables are not implemented — no reliable
