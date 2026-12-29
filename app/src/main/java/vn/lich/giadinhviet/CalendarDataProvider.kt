@@ -9,6 +9,9 @@ data class CalendarQuote(val line1: String, val line2: String, val source: Strin
 /** A single upcoming family event and how far away it is. */
 data class UpcomingEvent(val event: FamilyEvent, val date: LocalDate, val daysRemaining: Long)
 
+/** Where the illustration of a day comes from. */
+enum class ArtworkSource { BUNDLED, USER_FILE }
+
 /** Everything both renderers (in-app calendar card and lock-screen image) display. */
 data class CalendarDateData(
     val solar: LocalDate,
@@ -22,15 +25,24 @@ data class CalendarDateData(
     val quote: CalendarQuote,
     val eventsToday: List<FamilyEvent>,
     val upcomingEvents: List<UpcomingEvent>,
-    val artwork: String?
+    val artwork: String?,
+    val artworkSource: ArtworkSource = ArtworkSource.BUNDLED
 )
 
-/** Single source of truth for every calendar surface of the app. */
+/**
+ * Single source of truth for every calendar surface of the app.
+ *
+ * Artwork precedence: a picture chosen from the device for that day, then a
+ * bundled artwork chosen for that day, then the deterministic default of
+ * [CalendarArtworkSelector].
+ */
 object CalendarDataProvider {
     fun build(
         date: LocalDate,
         events: List<FamilyEvent>,
-        availableArtwork: List<String> = emptyList()
+        availableArtwork: List<String> = emptyList(),
+        customArtwork: String? = null,
+        bundledArtworkOverride: String? = null
     ): CalendarDateData {
         val lunar = VietnameseLunarCalendar.fromSolar(date)
         val eventsToday = events.filter { EventRecurrence.occursOn(it, date) }
@@ -41,6 +53,22 @@ object CalendarDataProvider {
             }
             .sortedWith(compareBy({ it.daysRemaining }, { it.event.title }))
             .take(3)
+        val artwork: String?
+        val artworkSource: ArtworkSource
+        when {
+            customArtwork != null -> {
+                artwork = customArtwork
+                artworkSource = ArtworkSource.USER_FILE
+            }
+            bundledArtworkOverride != null -> {
+                artwork = bundledArtworkOverride
+                artworkSource = ArtworkSource.BUNDLED
+            }
+            else -> {
+                artwork = CalendarArtworkSelector.select(date, availableArtwork)
+                artworkSource = ArtworkSource.BUNDLED
+            }
+        }
         return CalendarDateData(
             solar = date,
             weekday = VietnameseWeekdays.full(date),
@@ -53,7 +81,8 @@ object CalendarDataProvider {
             quote = CalendarQuotes.forDate(date),
             eventsToday = eventsToday,
             upcomingEvents = upcoming,
-            artwork = CalendarArtworkSelector.select(date, availableArtwork)
+            artwork = artwork,
+            artworkSource = artworkSource
         )
     }
 }

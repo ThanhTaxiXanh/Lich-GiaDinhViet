@@ -31,6 +31,27 @@ class CalendarDataProviderTest {
         val files = listOf("ngay_12_29.jpg", "thang_12_0.jpg")
         val data = CalendarDataProvider.build(LocalDate.of(2026, 12, 29), emptyList(), files)
         assertEquals("ngay_12_29.jpg", data.artwork)
+        assertEquals(ArtworkSource.BUNDLED, data.artworkSource)
+    }
+
+    @Test fun artworkOverridesWinOverTheDefaultSelection() {
+        val date = LocalDate.of(2026, 12, 29)
+        val files = listOf("ngay_12_29.jpg", "thang_12_0.jpg")
+        val custom = CalendarDataProvider.build(date, emptyList(), files, customArtwork = "custom-2026-12-29.jpg")
+        assertEquals("custom-2026-12-29.jpg", custom.artwork)
+        assertEquals(ArtworkSource.USER_FILE, custom.artworkSource)
+
+        val bundled = CalendarDataProvider.build(date, emptyList(), files, bundledArtworkOverride = "thang_12_0.jpg")
+        assertEquals("thang_12_0.jpg", bundled.artwork)
+        assertEquals(ArtworkSource.BUNDLED, bundled.artworkSource)
+
+        val both = CalendarDataProvider.build(
+            date, emptyList(), files,
+            customArtwork = "custom-2026-12-29.jpg",
+            bundledArtworkOverride = "thang_12_0.jpg"
+        )
+        assertEquals("custom-2026-12-29.jpg", both.artwork)
+        assertEquals(ArtworkSource.USER_FILE, both.artworkSource)
     }
 
     @Test fun upcomingEventsAreOrderedByDaysRemaining() {

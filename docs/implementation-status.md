@@ -29,8 +29,14 @@
 - Share the calendar card of the viewed day (Today tab and the selected day in the Month tab) as a
   1080×2400 PNG rendered from the same data as the lock-screen image, with a preview dialog before the
   Android share sheet opens (image shared through a FileProvider cache URI, no storage permission needed).
+- Per-day illustration override: the "Đổi ảnh" button on the tờ lịch in the Today tab opens the "Ảnh minh
+  họa của ngày" screen (three-column grid of bundled artwork with the current one in a red frame, a
+  "Chọn ảnh trong máy" card using the system picker, and "Dùng ảnh này" / "Trả về ảnh mặc định" buttons).
+  The chosen picture is stored locally per day and used by the in-app card (Today and Month), the
+  lock-screen image and the shared image; pictures from the device are downscaled by powers of two so
+  their proportions stay unchanged and are centre-cropped when drawn.
 - Unit tests for the calendar engine, almanac values, data provider, event recurrence, storage codec,
-  prayer library, date tools, widget texts, backup format and share labels.
+  prayer library, date tools, widget texts, backup format, share labels and artwork override rules.
 - Documentation: project audit, reference analysis, lock-screen design spec, lunar validation, roadmap.
 
 ## Not verified / pending

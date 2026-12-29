@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Wallpaper
@@ -44,9 +45,17 @@ internal fun TodayScreen(
 ) {
     val context = LocalContext.current
     val artwork = remember { availableArtwork(context) }
+    val overrideStore = remember(context) { ArtworkOverrideStore(context) }
     val eventList = events.toList()
-    val data = remember(date, eventList, artwork) {
-        CalendarDataProvider.build(date, eventList, artwork)
+    var artworkRevision by remember { mutableStateOf(0) }
+    val data = remember(date, eventList, artwork, artworkRevision) {
+        CalendarDataProvider.build(
+            date = date,
+            events = eventList,
+            availableArtwork = artwork,
+            customArtwork = overrideStore.customFor(date),
+            bundledArtworkOverride = overrideStore.bundledFor(date)
+        )
     }
     val upcoming = remember(date, eventList) {
         eventList.mapNotNull { event ->
@@ -56,6 +65,16 @@ internal fun TodayScreen(
     }
     var fullscreen by remember { mutableStateOf(false) }
     var shareBitmap by remember { mutableStateOf<Bitmap?>(null) }
+    var pickingArtwork by remember { mutableStateOf(false) }
+
+    if (pickingArtwork) {
+        DayArtworkScreen(
+            date = date,
+            onBack = { pickingArtwork = false },
+            onChanged = { artworkRevision++ }
+        )
+        return
+    }
 
     Page {
         CalendarCard(data)
@@ -69,12 +88,21 @@ internal fun TodayScreen(
                 Text("Ảnh khóa", Modifier.padding(start = 6.dp), fontSize = 13.sp)
             }
         }
-        OutlinedButton(
-            onClick = { shareBitmap = WallpaperRenderer.render(context, date, eventList) },
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Icon(Icons.Default.Share, contentDescription = null)
-            Text("Chia sẻ tờ lịch", Modifier.padding(start = 6.dp), fontSize = 13.sp)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            OutlinedButton(
+                onClick = { shareBitmap = WallpaperRenderer.render(context, date, eventList) },
+                modifier = Modifier.weight(1f)
+            ) {
+                Icon(Icons.Default.Share, contentDescription = null)
+                Text("Chia sẻ", Modifier.padding(start = 6.dp), fontSize = 13.sp)
+            }
+            OutlinedButton(
+                onClick = { pickingArtwork = true },
+                modifier = Modifier.weight(1f)
+            ) {
+                Icon(Icons.Default.Edit, contentDescription = null)
+                Text("Đổi ảnh", Modifier.padding(start = 6.dp), fontSize = 13.sp)
+            }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Heading("Sự kiện gia đình sắp tới")

@@ -32,24 +32,32 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import java.io.File
+import java.io.InputStream
 
 /** Artwork names available in the bundled asset pack. */
 internal fun availableArtwork(context: Context): List<String> =
     runCatching { context.assets.list("art")?.toList().orEmpty() }.getOrDefault(emptyList())
 
+/** Illustration file of the day, either a bundled asset or a picture kept in the app files. */
 @Composable
-private fun rememberArtworkBitmap(path: String?): ImageBitmap? {
+private fun rememberArtworkBitmap(path: String?, source: ArtworkSource): ImageBitmap? {
     val context = LocalContext.current
-    return remember(path) {
+    return remember(path, source) {
         if (path == null) null else runCatching {
+            val open: () -> InputStream? = {
+                if (source == ArtworkSource.USER_FILE) {
+                    val file = File(File(context.filesDir, ArtworkOverrideRules.DIRECTORY), path)
+                    if (file.isFile) file.inputStream() else null
+                } else {
+                    context.assets.open("art/$path")
+                }
+            }
             val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-            context.assets.open("art/$path").use { BitmapFactory.decodeStream(it, null, bounds) }
-            var sample = 1
-            while (bounds.outWidth / sample > 1000) sample *= 2
+            open()?.use { BitmapFactory.decodeStream(it, null, bounds) }
+            val sample = ArtworkOverrideRules.sampleSizeFor(bounds.outWidth, bounds.outHeight, 1000)
             val options = BitmapFactory.Options().apply { inSampleSize = sample }
-            context.assets.open("art/$path").use { stream ->
-                BitmapFactory.decodeStream(stream, null, options)
-            }?.asImageBitmap()
+            open()?.use { BitmapFactory.decodeStream(it, null, options) }?.asImageBitmap()
         }.getOrNull()
     }
 }
@@ -60,7 +68,7 @@ private fun rememberArtworkBitmap(path: String?): ImageBitmap? {
  */
 @Composable
 internal fun CalendarCard(data: CalendarDateData, modifier: Modifier = Modifier) {
-    val artwork = rememberArtworkBitmap(data.artwork)
+    val artwork = rememberArtworkBitmap(data.artwork, data.artworkSource)
     Card(
         modifier = modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = CardPaper),

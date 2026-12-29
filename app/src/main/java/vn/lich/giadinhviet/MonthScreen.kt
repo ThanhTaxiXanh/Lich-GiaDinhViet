@@ -107,8 +107,15 @@ internal fun MonthScreen(today: LocalDate, events: List<FamilyEvent>) {
         }
 
         val picked = runCatching { LocalDate.parse(selectedDate) }.getOrDefault(today)
+        val overrideStore = remember(context) { ArtworkOverrideStore(context) }
         val data = remember(picked, eventList, artwork) {
-            CalendarDataProvider.build(picked, eventList, artwork)
+            CalendarDataProvider.build(
+                date = picked,
+                events = eventList,
+                availableArtwork = artwork,
+                customArtwork = overrideStore.customFor(picked),
+                bundledArtworkOverride = overrideStore.bundledFor(picked)
+            )
         }
         CalendarCard(data)
         OutlinedButton(

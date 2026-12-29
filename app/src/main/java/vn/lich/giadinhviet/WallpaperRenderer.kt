@@ -15,6 +15,8 @@ import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.Typeface
+import java.io.File
+import java.io.InputStream
 import java.time.LocalDate
 
 /**
@@ -63,10 +65,17 @@ object WallpaperRenderer {
         drawBackground(context, canvas, w, h)
 
         val artworkFiles = runCatching { context.assets.list("art")?.toList().orEmpty() }.getOrDefault(emptyList())
-        val data = CalendarDataProvider.build(date, events, artworkFiles)
+        val overrideStore = ArtworkOverrideStore(context)
+        val data = CalendarDataProvider.build(
+            date = date,
+            events = events,
+            availableArtwork = artworkFiles,
+            customArtwork = overrideStore.customFor(date),
+            bundledArtworkOverride = overrideStore.bundledFor(date)
+        )
 
         val artRect = RectF(w * 0.05f, h * 0.268f, w * 0.95f, h * 0.530f)
-        drawArtwork(context, canvas, data.artwork, artRect)
+        drawArtwork(context, canvas, data.artwork, data.artworkSource, artRect)
 
         val regular = loadTypeface(context, "fonts/Playfair.ttf") ?: Typeface.create("serif", Typeface.NORMAL)
         val bold = loadTypeface(context, "fonts/BeVietnamPro-Bold.ttf") ?: Typeface.create("serif", Typeface.BOLD)
@@ -210,12 +219,12 @@ object WallpaperRenderer {
         canvas.drawRect(0f, 0f, w, h, vignette)
     }
 
-    private fun drawArtwork(context: Context, canvas: Canvas, artwork: String?, artRect: RectF) {
+    private fun drawArtwork(context: Context, canvas: Canvas, artwork: String?, source: ArtworkSource, artRect: RectF) {
         if (artwork == null) {
             canvas.drawRoundRect(artRect, 18f, 18f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x22FFF2D8 })
             return
         }
-        val bitmap = loadBitmap(context, "art/$artwork") ?: return
+        val bitmap = loadArtworkBitmap(context, artwork, source) ?: return
         val layer = canvas.saveLayer(artRect, null)
         drawCenterCrop(canvas, bitmap, artRect, artworkBlendFilter)
         bitmap.recycle()
@@ -272,26 +281,27 @@ object WallpaperRenderer {
         return value.substring(0, end).trimEnd() + "…"
     }
 
-    private fun loadBitmap(context: Context, path: String): Bitmap? = runCatching {
-        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        context.assets.open(path).use { stream -> BitmapFactory.decodeStream(stream, null, bounds) }
-        val options = BitmapFactory.Options().apply {
-            inSampleSize = sampleSize(bounds.outWidth, 1400)
+    private fun loadArtworkBitmap(context: Context, fileName: String, source: ArtworkSource): Bitmap? =
+        if (source == ArtworkSource.USER_FILE) {
+            loadScaled {
+                val file = File(File(context.filesDir, ArtworkOverrideRules.DIRECTORY), fileName)
+                if (file.isFile) file.inputStream() else null
+            }
+        } else {
+            loadBitmap(context, "art/$fileName")
         }
-        context.assets.open(path).use { stream ->
-            BitmapFactory.decodeStream(stream, null, options)
-        }
-    }.getOrNull()
 
-    private fun sampleSize(width: Int, maxWidth: Int): Int {
-        var sample = 1
-        var current = width
-        while (current > maxWidth * 2) {
-            current /= 2
-            sample *= 2
+    private fun loadBitmap(context: Context, path: String): Bitmap? =
+        loadScaled { context.assets.open(path) }
+
+    private fun loadScaled(open: () -> InputStream?, maxDimension: Int = 2000): Bitmap? = runCatching {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        open()?.use { stream -> BitmapFactory.decodeStream(stream, null, bounds) }
+        val options = BitmapFactory.Options().apply {
+            inSampleSize = ArtworkOverrideRules.sampleSizeFor(bounds.outWidth, bounds.outHeight, maxDimension)
         }
-        return sample
-    }
+        open()?.use { stream -> BitmapFactory.decodeStream(stream, null, options) }
+    }.getOrNull()
 
     private fun loadTypeface(context: Context, path: String): Typeface? =
         runCatching { Typeface.createFromAsset(context.assets, path) }.getOrNull()
