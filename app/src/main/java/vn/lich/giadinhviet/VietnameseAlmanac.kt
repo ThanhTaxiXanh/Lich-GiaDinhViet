@@ -34,12 +34,20 @@ object VietnameseAlmanac {
      */
     private val goodHoursBase = intArrayOf(0, 1, 3, 6, 8, 9)
 
-    /** The solar term (tiết khí) in effect on the given date. */
+    /**
+     * The solar term (tiết khí) in effect on the given date. The sun crosses a
+     * term boundary at a precise instant; printed almanacs show the new term on
+     * the day that instant falls on, so a day during which the boundary is
+     * crossed takes the term that begins on it.
+     */
     fun solarTerm(date: LocalDate): String {
-        val longitude = VietnameseLunarCalendar.sunLongitudeDegrees(date)
-        val index = (longitude / 15.0).toInt().coerceIn(0, solarTerms.size - 1)
-        return solarTerms[index]
+        val startIndex = solarTermIndex(VietnameseLunarCalendar.sunLongitudeDegrees(date))
+        val endIndex = solarTermIndex(VietnameseLunarCalendar.sunLongitudeDegrees(date.plusDays(1)))
+        return solarTerms[if (endIndex != startIndex) endIndex else startIndex]
     }
+
+    private fun solarTermIndex(longitude: Double): Int =
+        Math.floorMod((longitude / 15.0).toInt(), 24)
 
     /** Trực of the lunar day, following the month-branch rule. */
     fun truc(lunarMonth: Int, dayChiIndex: Int): String {
