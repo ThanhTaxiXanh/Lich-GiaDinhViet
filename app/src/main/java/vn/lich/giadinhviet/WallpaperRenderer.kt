@@ -184,7 +184,7 @@ object WallpaperRenderer {
     }
 
     private fun loadBitmap(context: Context, path: String): Bitmap? =
-        runCatching { context.assets.open(path).use(BitmapFactory::decodeStream) }.getOrNull()
+        runCatching { context.assets.open(path).use { stream -> BitmapFactory.decodeStream(stream) } }.getOrNull()
 
     private fun loadTypeface(context: Context, path: String): Typeface? =
         runCatching { Typeface.createFromAsset(context.assets, path) }.getOrNull()
