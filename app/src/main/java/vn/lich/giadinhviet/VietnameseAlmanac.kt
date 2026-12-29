@@ -68,11 +68,11 @@ object VietnameseAlmanac {
     fun tetOfLunarYear(lunarYear: Int): LocalDate? =
         VietnameseLunarCalendar.toSolar(1, 1, lunarYear)
 
-    /** Number of days until the next Tết Nguyên Đán, or -1 if not computable. */
+    /** Number of days until the next Tết Nguyên Đán (0 on Tết day), or -1 if not computable. */
     fun daysToTet(date: LocalDate): Long {
         val lunarYear = VietnameseLunarCalendar.fromSolar(date).year
         val currentTet = tetOfLunarYear(lunarYear)
-        val nextTet = if (currentTet != null && date.isBefore(currentTet)) currentTet
+        val nextTet = if (currentTet != null && !date.isAfter(currentTet)) currentTet
             else tetOfLunarYear(lunarYear + 1)
         return nextTet?.let { ChronoUnit.DAYS.between(date, it) } ?: -1L
     }

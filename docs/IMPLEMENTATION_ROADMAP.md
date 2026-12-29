@@ -17,12 +17,12 @@ Scope rule: P0 (required) → P1 (important) → P2 (later). No tab is added, re
 
 ## Remaining P0/P1 work (ordered)
 
-1. **Văn khấn content** — add real prayer texts with sources/review notes (currently categories only).
-2. **Settings utilities** — Âm ↔ Dương converter, date distance, Can Chi lookup (currently labelled cards).
-3. **Widgets** — home-screen calendar widget placed inside the Settings tab area (no new tab).
-4. **Backup / restore** — export/import the family event file.
+1. ~~**Văn khấn content**~~ — done: eight categories with texts, source notes and regional variants.
+2. ~~**Settings utilities**~~ — done: Âm ↔ Dương converter, date distance, Can Chi lookup.
+3. ~~**Widgets**~~ — done: home-screen calendar widget with on/off, add button and instructions in Settings.
+4. ~~**Backup / restore**~~ — done: export/import the family event file with overwrite confirmation.
 5. **Instrumented tests** — navigation across the 5 tabs, event CRUD, wallpaper application.
 6. **Device acceptance** — Xiaomi/Redmi/POCO Android 13: wallpaper apply, daily refresh after reboot,
-   notification permission, event persistence.
+   notification permission, event persistence, widget on the launcher.
 7. **Asset rights** — confirm redistribution rights for the artwork in `assets.zip`.
 8. **Release package** — signing config, versionCode policy, AAB, release notes.

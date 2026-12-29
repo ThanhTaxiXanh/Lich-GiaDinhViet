@@ -124,7 +124,8 @@ class VietnameseLunarCalendarTest {
             if (previousDay != 0) {
                 assertTrue(
                     "Lunar day jumped unexpectedly on $date: $previousDay -> ${lunar.day}",
-                    lunar.day == previousDay + 1 || (previousDay == 30 && lunar.day == 1)
+                    lunar.day == previousDay + 1 ||
+                        ((previousDay == 29 || previousDay == 30) && lunar.day == 1)
                 )
             }
             previousDay = lunar.day
