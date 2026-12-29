@@ -27,6 +27,25 @@ object DateTools {
         return runCatching { VietnameseLunarCalendar.toSolar(day, month, year, isLeapMonth) }.getOrNull()
     }
 
+    /**
+     * Solar date used as the anchor of a repeating lunar event. A lunar month
+     * has 29 or 30 days, so a day-30 observance (typically a giỗ) has no date
+     * in a year whose month is short; the anchor is then taken from the
+     * nearest lunar year whose that month is long enough, so the event keeps
+     * its 30th lunar day and its year-to-year handling stays correct.
+     */
+    fun lunarAnchor(day: Int, month: Int, lunarYear: Int, isLeapMonth: Boolean = false): LocalDate? {
+        if (day !in 1..30 || month !in 1..12) return null
+        lunarToSolar(day, month, lunarYear, isLeapMonth)?.let { return it }
+        if (day != 30) return null
+        for (distance in 1..4) {
+            listOf(lunarYear + distance, lunarYear - distance).forEach { year ->
+                lunarToSolar(day, month, year, isLeapMonth)?.let { return it }
+            }
+        }
+        return null
+    }
+
     /** Whole days between two solar dates, regardless of their order. */
     fun daysBetween(first: LocalDate, second: LocalDate): Long =
         Math.abs(ChronoUnit.DAYS.between(first, second))

@@ -434,9 +434,17 @@ private fun EventEditorDialog(
                         )
                     }
                     val preview = lunarPreview(lunarDayText, lunarMonthText, lunarNow.year)
+                    val previewLunar = preview?.let { VietnameseLunarCalendar.fromSolar(it) }
+                    val previewText = if (preview == null) {
+                        "Nhập ngày và tháng âm lịch hợp lệ."
+                    } else if (previewLunar != null && previewLunar.year != lunarNow.year) {
+                        "Tháng này năm nay chỉ có 29 ngày; mốc được lưu là ngày " +
+                            lunarDayText.trim() + " âm lịch."
+                    } else {
+                        "Dương lịch: " + preview.dayOfMonth + "/" + preview.monthValue + "/" + preview.year
+                    }
                     Text(
-                        preview?.let { "Dương lịch: ${it.dayOfMonth}/${it.monthValue}/${it.year}" }
-                            ?: "Nhập ngày và tháng âm lịch hợp lệ.",
+                        previewText,
                         color = if (preview == null) Muted else Red,
                         fontSize = 12.sp
                     )
@@ -591,5 +599,5 @@ private fun lunarPreview(dayText: String, monthText: String, lunarYear: Int): Lo
     val day = dayText.trim().toIntOrNull() ?: return null
     val month = monthText.trim().toIntOrNull() ?: return null
     if (day !in 1..30 || month !in 1..12) return null
-    return VietnameseLunarCalendar.toSolar(day, month, lunarYear)
+    return DateTools.lunarAnchor(day, month, lunarYear)
 }

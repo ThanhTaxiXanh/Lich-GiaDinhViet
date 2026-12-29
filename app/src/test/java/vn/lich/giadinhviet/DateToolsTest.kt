@@ -3,6 +3,7 @@ package vn.lich.giadinhviet
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDate
 
@@ -69,5 +70,33 @@ class DateToolsTest {
         assertNotNull(lunar)
         assertEquals(lunar!!.canChiYear, DateTools.yearCanChi(lunar.year))
         assertEquals("Đinh Sửu", lunar.canChiDay)
+    }
+
+    @Test fun lunarAnchorMatchesTheEngineWhenTheDayExists() {
+        assertEquals(
+            VietnameseLunarCalendar.toSolar(15, 7, 2027),
+            DateTools.lunarAnchor(15, 7, 2027)
+        )
+        assertNull(DateTools.lunarAnchor(31, 7, 2027))
+        assertNull(DateTools.lunarAnchor(0, 7, 2027))
+    }
+
+    @Test fun lunarAnchorFindsADayThirtyYearForAShortMonth() {
+        // Find a lunar year whose month 4 has only 29 days.
+        var shortYear = -1
+        for (year in 2020..2040) {
+            if (VietnameseLunarCalendar.toSolar(30, 4, year) == null) {
+                shortYear = year
+                break
+            }
+        }
+        assertTrue(shortYear > 0)
+        val anchor = DateTools.lunarAnchor(30, 4, shortYear)
+        assertNotNull(anchor)
+        val lunar = VietnameseLunarCalendar.fromSolar(anchor!!)
+        assertEquals(30, lunar.day)
+        assertEquals(4, lunar.month)
+        // The anchor is taken from another year where the month has 30 days.
+        assertTrue(lunar.year != shortYear)
     }
 }
