@@ -1,18 +1,22 @@
 package vn.lich.giadinhviet
 
 import android.Manifest
+import android.appwidget.AppWidgetManager
+import android.content.ComponentName
 import android.content.Context
 import android.os.Build
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -99,7 +103,7 @@ internal fun SettingsScreen(context: Context, onWallpaper: () -> Unit) {
             SettingCard("Tra cứu ngày tốt", "Công cụ được mở rộng trong các giai đoạn tiếp theo.", {})
             SettingCard("Lịch đỏ và ngày lễ", "Công cụ được mở rộng trong các giai đoạn tiếp theo.", {})
             SettingCard("Mốc kỷ niệm gia đình", "Công cụ được mở rộng trong các giai đoạn tiếp theo.", {})
-            SettingCard("Widget màn hình chính", "Hướng dẫn thêm widget từ launcher; khả năng hiển thị tùy thiết bị.", {})
+            WidgetSettingsCard(context)
             SettingCard("Sao lưu và quyền riêng tư", "Dữ liệu sự kiện ở phiên bản này được lưu cục bộ trên thiết bị, không gửi lên máy chủ.", {})
             Text("Phiên bản 0.2.0 · Lịch - Gia Đình Việt", color = Muted, fontSize = 12.sp)
         }
@@ -115,6 +119,66 @@ internal fun SettingCard(title: String, description: String, action: () -> Unit)
         Column(Modifier.padding(15.dp)) {
             Text(title, color = Ink, fontWeight = FontWeight.Bold)
             Text(description, color = Muted, fontSize = 12.sp)
+        }
+    }
+}
+
+@Composable
+private fun WidgetSettingsCard(context: Context) {
+    var enabled by remember { mutableStateOf(CalendarWidgetSettings.isEnabled(context)) }
+    val appWidgetManager = remember(context) { AppWidgetManager.getInstance(context) }
+    val canPin = remember(appWidgetManager) { appWidgetManager.isRequestPinAppWidgetSupported }
+
+    Card(colors = CardDefaults.cardColors(containerColor = CardPaper)) {
+        Column(
+            Modifier.fillMaxWidth().padding(15.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text("Widget màn hình chính", color = Ink, fontWeight = FontWeight.Bold)
+            Text(
+                "Hiển thị ngày dương, ngày âm, Can Chi và sự kiện gia đình gần nhất; tự cập nhật khi sang ngày mới.",
+                color = Muted,
+                fontSize = 12.sp
+            )
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Bật widget lịch", color = Ink, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                    Text(if (enabled) "Widget đang bật." else "Widget đang tắt.", color = Muted, fontSize = 12.sp)
+                }
+                Switch(
+                    checked = enabled,
+                    onCheckedChange = { value ->
+                        enabled = value
+                        CalendarWidgetSettings.setEnabled(context, value)
+                    }
+                )
+            }
+            if (canPin) {
+                OutlinedButton(
+                    onClick = {
+                        val pinned = appWidgetManager.requestPinAppWidget(
+                            ComponentName(context, CalendarWidgetProvider::class.java),
+                            null,
+                            null
+                        )
+                        if (!pinned) {
+                            Toast.makeText(
+                                context,
+                                "Launcher chưa hỗ trợ thêm widget một chạm. Hãy thêm thủ công theo hướng dẫn bên dưới.",
+                                Toast.LENGTH_LONG
+                            ).show()
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Thêm widget ra màn hình chính", fontSize = 13.sp)
+                }
+            }
+            Text(
+                "Cách thêm thủ công: chạm và giữ vùng trống trên màn hình chính → chọn Tiện ích (Widget) → chọn \"Lịch Gia Đình Việt\" → kéo widget ra màn hình.",
+                color = Muted,
+                fontSize = 12.sp
+            )
         }
     }
 }

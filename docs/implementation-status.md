@@ -31,7 +31,10 @@
   still needs a native-speaker proofread before release.
 - Settings utilities now working: solar ↔ lunar conversion with the numeric keypad, day distance between
   two dates, and Can Chi lookup for a date and for a birth year, all through the same calendar engine.
+- Home-screen calendar widget (appwidget) showing solar date, lunar date, Can Chi and the nearest family
+  event; refreshed by the system periodically (30 min) and immediately on date, time, time-zone, boot and
+  event changes; on/off switch, one-tap add and manual instructions live in the Settings tab.
 - Settings utilities still to build: "Tra cứu ngày tốt", "Lịch đỏ và ngày lễ", "Mốc kỷ niệm gia đình".
-- Widgets, backup/restore and release signing remain for later phases.
+- Backup/restore and release signing remain for later phases.
 - `docs/DemoGiaoDienj.mp4` has not been analysed (no video tool in this environment).
 - iOS shell retained, iOS CI paused.

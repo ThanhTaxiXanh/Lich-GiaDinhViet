@@ -131,15 +131,21 @@ private fun CalendarApp() {
                 MainTab.MONTH -> MonthScreen(today, events)
                 MainTab.EVENTS -> EventsScreen(
                     events = events,
-                    onAdd = { event -> store.add(event); events.add(event) },
+                    onAdd = { event ->
+                        store.add(event)
+                        events.add(event)
+                        CalendarWidgetRenderer.updateAll(context)
+                    },
                     onUpdate = { event ->
                         store.update(event)
                         val index = events.indexOfFirst { it.id == event.id }
                         if (index >= 0) events[index] = event
+                        CalendarWidgetRenderer.updateAll(context)
                     },
                     onDelete = { event ->
                         store.delete(event.id)
                         events.removeAll { it.id == event.id }
+                        CalendarWidgetRenderer.updateAll(context)
                     }
                 )
                 MainTab.PRAYERS -> PrayersScreen()
