@@ -19,7 +19,7 @@ object VietnameseLunarCalendar {
         val result = convert(date.dayOfMonth, date.monthValue, date.year)
         val jd = julianDay(date.dayOfMonth, date.monthValue, date.year)
         val (day, month, year, leap) = result
-        return LunarDate(day, month, year, leap,
+        return LunarDate(day, month, year, leap == 1,
             cans[(year + 6) % 10] + " " + chis[(year + 8) % 12],
             cans[(year * 12 + month + 3) % 10] + " " + chis[(month + 1) % 12],
             cans[(jd + 9) % 10] + " " + chis[(jd + 1) % 12])
