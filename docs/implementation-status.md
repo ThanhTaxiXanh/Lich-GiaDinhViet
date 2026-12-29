@@ -40,9 +40,14 @@
   Rằm tháng Giêng, Giỗ Tổ Hùng Vương 10/3, Phật Đản, Tết Đoan Ngọ, Vu lan, Trung thu, Ông Táo 23/12) with
   the solar day, the lunar date computed by the shared engine and the holiday name; tapping a line opens
   that day's tờ lịch in the Month tab.
+- Event reminders at several milestones per event: the add/edit dialog offers selectable milestones
+  ("Đúng ngày", "Trước 1/3/7/14/30 ngày", plus any milestone an older event carried); the daily check sends
+  at most one notification per event, occurrence and milestone, for solar and lunar events and yearly
+  repeats alike. Events saved by older versions keep their single reminder day (on the day itself by
+  default), and the checkbox-free migration leaves the rest of their data untouched.
 - Unit tests for the calendar engine, almanac values, data provider, event recurrence, storage codec,
-  prayer library, date tools, widget texts, backup format, share labels, artwork override rules and the
-  holiday calendar.
+  prayer library, date tools, widget texts, backup format, share labels, artwork override rules, the
+  holiday calendar and the reminder planner.
 - Documentation: project audit, reference analysis, lock-screen design spec, lunar validation, roadmap.
 
 ## Not verified / pending

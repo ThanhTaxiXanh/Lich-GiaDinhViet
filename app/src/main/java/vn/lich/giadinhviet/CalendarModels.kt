@@ -31,7 +31,8 @@ data class FamilyEvent(
     val type: EventType = EventType.CUSTOM,
     val isLunar: Boolean = false,
     val repeatYearly: Boolean = true,
-    val remindDaysBefore: Int = 0,
+    /** Days before the occurrence at which a reminder is sent; 0 means on the day itself. */
+    val remindDays: List<Int> = emptyList(),
     val note: String = ""
 ) {
     val solarDate: LocalDate? get() = runCatching { LocalDate.parse(date) }.getOrNull()
@@ -102,6 +103,47 @@ object EventRecurrence {
         nextOccurrence(event, from)?.let { ChronoUnit.DAYS.between(from, it) }
 }
 
+/** One reminder to send: an event occurrence and the milestone it reached today. */
+data class ReminderTrigger(
+    val event: FamilyEvent,
+    val occurrence: LocalDate,
+    val daysBefore: Int,
+    val key: String
+)
+
+/**
+ * Decides which reminder milestones fall on a given day. Every milestone of
+ * every occurrence has its own key, so each (event, occurrence, milestone) is
+ * notified once and never twice, while next year's occurrence reminds again.
+ */
+object ReminderPlanner {
+
+    fun key(eventId: String, occurrence: LocalDate, daysBefore: Int): String =
+        "notified_" + eventId + "_" + occurrence + "_" + daysBefore
+
+    fun triggersFor(date: LocalDate, events: List<FamilyEvent>): List<ReminderTrigger> {
+        val triggers = mutableListOf<ReminderTrigger>()
+        events.forEach { event ->
+            val milestones = event.remindDays.filter { it in 0..30 }.distinct()
+            if (milestones.isEmpty()) return@forEach
+            val occurrence = EventRecurrence.nextOccurrence(event, date) ?: return@forEach
+            val daysLeft = ChronoUnit.DAYS.between(date, occurrence)
+            milestones.forEach { offset ->
+                if (daysLeft == offset.toLong()) {
+                    triggers.add(ReminderTrigger(event, occurrence, offset, key(event.id, occurrence, offset)))
+                }
+            }
+        }
+        return triggers.sortedWith(compareBy({ it.occurrence }, { -it.daysBefore }, { it.event.title }))
+    }
+
+    fun pendingTriggers(
+        date: LocalDate,
+        events: List<FamilyEvent>,
+        alreadyNotified: Set<String>
+    ): List<ReminderTrigger> = triggersFor(date, events).filter { it.key !in alreadyNotified }
+}
+
 /** JSON serialisation of family events, tolerant of fields added after v0.1. */
 object EventCodec {
     fun decode(json: String): List<FamilyEvent> = runCatching {
@@ -121,7 +163,7 @@ object EventCodec {
                         type = EventType.fromStored(item.optString("type")),
                         isLunar = item.optBoolean("isLunar", false),
                         repeatYearly = item.optBoolean("repeatYearly", true),
-                        remindDaysBefore = item.optInt("remindDaysBefore", 0).coerceIn(0, 30),
+                        remindDays = parseRemindDays(item),
                         note = item.optString("note")
                     )
                 )
@@ -129,9 +171,29 @@ object EventCodec {
         }
     }.getOrDefault(emptyList())
 
+    /**
+     * Reads the reminder milestones. Files written before v0.3 store a single
+     * "remindDaysBefore" number; those events keep reminding on that day.
+     */
+    private fun parseRemindDays(item: JSONObject): List<Int> {
+        val array = item.optJSONArray("remindDays")
+        if (array != null) {
+            val days = mutableListOf<Int>()
+            for (index in 0 until array.length()) {
+                val value = array.optInt(index, -1)
+                if (value in 0..30 && value !in days) days.add(value)
+            }
+            return days.sortedDescending()
+        }
+        val legacy = item.optInt("remindDaysBefore", 0).coerceIn(0, 30)
+        return listOf(legacy)
+    }
+
     fun encode(events: List<FamilyEvent>): String {
         val array = JSONArray()
         events.forEach {
+            val remindArray = JSONArray()
+            it.remindDays.forEach { day -> remindArray.put(day) }
             array.put(
                 JSONObject()
                     .put("id", it.id)
@@ -140,7 +202,7 @@ object EventCodec {
                     .put("type", it.type.name)
                     .put("isLunar", it.isLunar)
                     .put("repeatYearly", it.repeatYearly)
-                    .put("remindDaysBefore", it.remindDaysBefore)
+                    .put("remindDays", remindArray)
                     .put("note", it.note)
             )
         }

@@ -82,7 +82,8 @@ class EventRecurrenceTest {
         assertEquals(EventType.CUSTOM, decodedLegacy[0].type)
         assertEquals(false, decodedLegacy[0].isLunar)
         assertEquals(true, decodedLegacy[0].repeatYearly)
-        assertEquals(0, decodedLegacy[0].remindDaysBefore)
+        // v0.1 events reminded on the day itself.
+        assertEquals(listOf(0), decodedLegacy[0].remindDays)
 
         val stored = listOf(
             FamilyEvent(
@@ -92,12 +93,26 @@ class EventRecurrenceTest {
                 type = EventType.DEATH_ANNIVERSARY,
                 isLunar = true,
                 repeatYearly = true,
-                remindDaysBefore = 3,
+                remindDays = listOf(7, 1, 0),
                 note = "Cúng tại nhà thờ họ"
             )
         )
         val decoded = EventCodec.decode(EventCodec.encode(stored))
         assertEquals(stored, decoded)
+    }
+
+    @Test fun codecMigratesTheSingleLegacyReminderDay() {
+        val legacy = "[{\"id\":\"abc\",\"title\":\"Giỗ bà\",\"date\":\"2026-05-01\",\"remindDaysBefore\":5}]"
+        val decoded = EventCodec.decode(legacy)
+        assertEquals(1, decoded.size)
+        assertEquals(listOf(5), decoded[0].remindDays)
+    }
+
+    @Test fun codecKeepsSeveralMilestonesAndDropsInvalidOnes() {
+        val json = "[{\"id\":\"abc\",\"title\":\"Giỗ bà\",\"date\":\"2026-05-01\",\"remindDays\":[7,1,0,99,-2,7]}]"
+        val decoded = EventCodec.decode(json)
+        assertEquals(1, decoded.size)
+        assertEquals(listOf(7, 1, 0), decoded[0].remindDays)
     }
 
     @Test fun codecToleratesBrokenInput() {

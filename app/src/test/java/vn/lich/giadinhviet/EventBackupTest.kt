@@ -15,7 +15,7 @@ class EventBackupTest {
             type = EventType.DEATH_ANNIVERSARY,
             isLunar = true,
             repeatYearly = true,
-            remindDaysBefore = 3,
+            remindDays = listOf(7, 1, 0),
             note = "Cúng tại nhà thờ họ"
         ),
         FamilyEvent(

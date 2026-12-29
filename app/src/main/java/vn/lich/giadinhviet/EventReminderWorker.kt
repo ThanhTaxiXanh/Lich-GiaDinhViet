@@ -76,17 +76,19 @@ class EventReminderWorker(
         val state = context.getSharedPreferences("reminder_state_v1", Context.MODE_PRIVATE)
         val editor = state.edit()
 
-        events.forEach { event ->
-            val occurrence = EventRecurrence.nextOccurrence(event, today) ?: return@forEach
-            val days = ChronoUnit.DAYS.between(today, occurrence)
-            val window = event.remindDaysBefore.coerceAtLeast(0).toLong()
-            if (days < 0 || days > window) return@forEach
-            val key = "notified_" + event.id
-            if (state.getString(key, null) == occurrence.toString()) return@forEach
-            if (notify(context, event, occurrence, days)) {
-                editor.putString(key, occurrence.toString())
+        val pending = ReminderPlanner.pendingTriggers(today, events, state.all.keys)
+        pending.forEach { trigger ->
+            if (notify(context, trigger.event, trigger.occurrence, trigger.daysBefore.toLong())) {
+                editor.putString(trigger.key, trigger.occurrence.toString())
             }
         }
+
+        // Drop reminders of occurrences that are already in the past.
+        val todayText = today.toString()
+        state.all.forEach { (key, value) ->
+            if (value is String && value < todayText) editor.remove(key)
+        }
+
         editor.apply()
         return Result.success()
     }

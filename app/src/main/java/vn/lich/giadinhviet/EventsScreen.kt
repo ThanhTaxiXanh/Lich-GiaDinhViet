@@ -194,6 +194,7 @@ private fun EventRow(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun EventEditorDialog(
     initial: FamilyEvent?,
@@ -203,12 +204,20 @@ private fun EventEditorDialog(
     val today = remember { LocalDate.now() }
     val lunarNow = remember { VietnameseLunarCalendar.fromSolar(today) }
     val initialLunar = remember(initial) { initial?.let { EventRecurrence.lunarDayMonth(it) } }
+    val milestoneOptions = remember(initial) {
+        (listOf(30, 14, 7, 3, 1, 0) + (initial?.remindDays ?: emptyList()))
+            .filter { it in 0..30 }
+            .distinct()
+            .sortedDescending()
+    }
 
     var title by remember { mutableStateOf(initial?.title ?: "") }
     var type by remember { mutableStateOf(initial?.type ?: EventType.BIRTHDAY) }
     var isLunar by remember { mutableStateOf(initial?.isLunar ?: false) }
     var repeatYearly by remember { mutableStateOf(initial?.repeatYearly ?: true) }
-    var remindDays by remember { mutableStateOf((initial?.remindDaysBefore ?: 0).toString()) }
+    var selectedMilestones by remember {
+        mutableStateOf((initial?.remindDays ?: listOf(0)).filter { it in 0..30 }.toSet())
+    }
     var note by remember { mutableStateOf(initial?.note ?: "") }
     var solarText by remember { mutableStateOf(if (initial != null && !initial.isLunar) initial.date else today.toString()) }
     var lunarDayText by remember { mutableStateOf(initialLunar?.first?.toString() ?: "") }
@@ -285,13 +294,27 @@ private fun EventEditorDialog(
                     Checkbox(checked = repeatYearly, onCheckedChange = { repeatYearly = it })
                     Text("Lặp lại hằng năm", color = Ink, fontSize = 13.sp)
                 }
-                OutlinedTextField(
-                    value = remindDays,
-                    onValueChange = { remindDays = it },
-                    label = { Text("Nhắc trước (số ngày, 0-30)") },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    modifier = Modifier.fillMaxWidth()
+                Text("Mốc nhắc trước ngày diễn ra", color = Ink, fontSize = 13.sp)
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(milestoneOptions) { day ->
+                        val selected = day in selectedMilestones
+                        FilterChip(
+                            selected = selected,
+                            onClick = {
+                                selectedMilestones = if (selected) selectedMilestones - day
+                                else selectedMilestones + day
+                            },
+                            label = {
+                                Text(if (day == 0) "Đúng ngày" else "Trước $day ngày", fontSize = 12.sp)
+                            }
+                        )
+                    }
+                }
+                Text(
+                    if (selectedMilestones.isEmpty()) "Chưa chọn mốc nhắc nào cho sự kiện này."
+                    else "Đã chọn " + selectedMilestones.size + " mốc nhắc.",
+                    color = Muted,
+                    fontSize = 11.sp
                 )
                 OutlinedTextField(
                     value = note,
@@ -318,11 +341,7 @@ private fun EventEditorDialog(
                     error = if (isLunar) "Ngày âm chưa hợp lệ." else "Ngày chưa đúng định dạng yyyy-MM-dd."
                     return@TextButton
                 }
-                val remind = remindDays.trim().toIntOrNull()
-                if (remind == null || remind < 0 || remind > 30) {
-                    error = "Số ngày nhắc phải từ 0 đến 30."
-                    return@TextButton
-                }
+                val remind = selectedMilestones.sortedDescending()
                 onSave(
                     FamilyEvent(
                         id = initial?.id ?: UUID.randomUUID().toString(),
@@ -331,7 +350,7 @@ private fun EventEditorDialog(
                         type = type,
                         isLunar = isLunar,
                         repeatYearly = repeatYearly,
-                        remindDaysBefore = remind,
+                        remindDays = remind,
                         note = note.trim()
                     )
                 )
