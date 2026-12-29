@@ -60,6 +60,10 @@
   the next day) instead of keeping the launch date; the lock-screen and shared calendar images are rendered
   off the main thread with a progress indicator and an error fallback; artwork, thumbnail and event-photo
   decoding runs on a background dispatcher so scrolling and opening the calendar no longer blocks the UI.
+- Sharing one event as text from the event card and the edit dialog (name, type, solar and lunar dates,
+  countdown and note) through the Android share sheet.
+- Photo edit sessions now clean up after themselves: pictures added then cancelled are removed from the
+  app files, and pictures removed by the user are deleted only when the change is saved.
 - Unit tests for the calendar engine, almanac values, data provider, event recurrence, storage codec,
   prayer library, date tools, widget texts, backup format, share labels, artwork override rules, the
   holiday calendar, the reminder planner, day notes, lunar-day reminders and event photos.

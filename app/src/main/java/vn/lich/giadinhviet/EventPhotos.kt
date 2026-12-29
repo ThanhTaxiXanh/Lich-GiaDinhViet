@@ -22,6 +22,14 @@ object EventPhotoRules {
 
     fun newFileName(): String = UUID.randomUUID().toString() + ".jpg"
 
+    /** Photos added in an edit session, to delete again when the dialog is cancelled. */
+    fun addedFiles(original: List<String>, current: List<String>): List<String> =
+        current.filter { it !in original }
+
+    /** Photos removed in an edit session, to delete from disk once the change is saved. */
+    fun removedFiles(original: List<String>, current: List<String>): List<String> =
+        original.filter { it !in current }
+
     /** Power-of-two sample size keeping both sides within [maxDimension]. */
     fun sampleSizeFor(width: Int, height: Int, maxDimension: Int = MAX_DIMENSION): Int {
         if (width <= 0 || height <= 0) return 1

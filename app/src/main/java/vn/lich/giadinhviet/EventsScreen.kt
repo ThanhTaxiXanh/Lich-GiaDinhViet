@@ -230,6 +230,7 @@ private fun EventRow(
                 EventPhotoStrip(event.id, visiblePhotos, onPhotoClick = onPhotoClick)
             }
             Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
+                TextButton(onClick = { shareEventText(context, event, today) }) { Text("Chia sẻ", fontSize = 13.sp) }
                 TextButton(onClick = onEdit) { Text("Sửa", fontSize = 13.sp) }
                 TextButton(onClick = onDelete) { Text("Xóa", fontSize = 13.sp) }
             }
@@ -363,8 +364,17 @@ private fun EventEditorDialog(
         }
     }
 
+    fun cancelDialog() {
+        if (initial == null) {
+            photoStore.deleteAll(eventId)
+        } else {
+            EventPhotoRules.addedFiles(initial.photos, photos).forEach { photoStore.delete(eventId, it) }
+        }
+        onDismiss()
+    }
+
     AlertDialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = { cancelDialog() },
         title = { Text(if (initial == null) "Thêm sự kiện" else "Sửa sự kiện") },
         text = {
             Column(
@@ -477,6 +487,42 @@ private fun EventEditorDialog(
                 ) {
                     Text("Thêm ảnh", fontSize = 13.sp)
                 }
+                OutlinedButton(
+                    onClick = {
+                        val trimmedTitle = title.trim()
+                        if (trimmedTitle.isBlank()) {
+                            error = "Vui lòng nhập tên sự kiện."
+                            return@OutlinedButton
+                        }
+                        val anchor: LocalDate? = if (isLunar) {
+                            lunarPreview(lunarDayText, lunarMonthText, lunarNow.year)
+                        } else {
+                            runCatching { LocalDate.parse(solarText.trim()) }.getOrNull()
+                        }
+                        if (anchor == null) {
+                            error = if (isLunar) "Ngày âm chưa hợp lệ." else "Ngày chưa đúng định dạng yyyy-MM-dd."
+                            return@OutlinedButton
+                        }
+                        shareEventText(
+                            context,
+                            FamilyEvent(
+                                id = eventId,
+                                title = trimmedTitle,
+                                date = anchor.toString(),
+                                type = type,
+                                isLunar = isLunar,
+                                repeatYearly = repeatYearly,
+                                remindDays = selectedMilestones.sortedDescending(),
+                                note = note.trim(),
+                                photos = photos
+                            ),
+                            today
+                        )
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Chia sẻ sự kiện", fontSize = 13.sp)
+                }
                 error?.let { Text(it, color = Red, fontSize = 12.sp) }
             }
         },
@@ -497,6 +543,8 @@ private fun EventEditorDialog(
                     return@TextButton
                 }
                 val remind = selectedMilestones.sortedDescending()
+                EventPhotoRules.removedFiles(initial?.photos ?: emptyList(), photos)
+                    .forEach { photoStore.delete(eventId, it) }
                 onSave(
                     FamilyEvent(
                         id = eventId,
@@ -512,7 +560,7 @@ private fun EventEditorDialog(
                 )
             }) { Text("Lưu") }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Hủy") } }
+        dismissButton = { TextButton(onClick = { cancelDialog() }) { Text("Hủy") } }
     )
 
     viewingPhotoName?.let { name ->
@@ -521,7 +569,6 @@ private fun EventEditorDialog(
             bitmap = rememberPhotoBitmap(eventId, name, 900),
             onDismiss = { viewingPhotoName = null },
             onDelete = {
-                photoStore.delete(eventId, name)
                 photos = photos - name
                 viewingPhotoName = null
             }

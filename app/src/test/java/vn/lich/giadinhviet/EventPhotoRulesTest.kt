@@ -56,4 +56,13 @@ class EventPhotoRulesTest {
         val json = "[{\"id\":\"abc\",\"title\":\"Giỗ bà\",\"date\":\"2026-05-01\",\"photos\":[\"ok.jpg\",\"../bad.jpg\",\"a/b.jpg\",\"ok.jpg\",\"x.png\"]}]"
         assertEquals(listOf("ok.jpg"), EventCodec.decode(json)[0].photos)
     }
+
+    @Test fun editSessionTellsApartAddedAndRemovedPhotos() {
+        val original = listOf("a.jpg", "b.jpg")
+        val current = listOf("b.jpg", "c.jpg")
+        assertEquals(listOf("c.jpg"), EventPhotoRules.addedFiles(original, current))
+        assertEquals(listOf("a.jpg"), EventPhotoRules.removedFiles(original, current))
+        assertTrue(EventPhotoRules.addedFiles(original, original).isEmpty())
+        assertTrue(EventPhotoRules.removedFiles(original, original).isEmpty())
+    }
 }
