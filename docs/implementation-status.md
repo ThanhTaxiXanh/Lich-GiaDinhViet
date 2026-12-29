@@ -49,9 +49,12 @@
   paper note on the tờ lịch in the Today and Month tabs and inside the sticky note of the lock-screen image
   and the shared image; the note area is hidden on days without a note, and the dialog opens from the note
   card or from the "Ghi chú" buttons of those tabs.
+- Rằm and mùng Một reminders: an off-by-default switch in Settings posts one notification on the 15th and
+  the 1st lunar day of every month, with the lunar date and the solar term of the day, using the same daily
+  worker and the same no-duplicate key per day; turning it on asks for the notification permission.
 - Unit tests for the calendar engine, almanac values, data provider, event recurrence, storage codec,
   prayer library, date tools, widget texts, backup format, share labels, artwork override rules, the
-  holiday calendar, the reminder planner and day notes.
+  holiday calendar, the reminder planner, day notes and lunar-day reminders.
 - Documentation: project audit, reference analysis, lock-screen design spec, lunar validation, roadmap.
 
 ## Not verified / pending

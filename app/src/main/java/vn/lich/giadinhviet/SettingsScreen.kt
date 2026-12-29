@@ -44,6 +44,7 @@ internal fun SettingsScreen(
     }
     var autoUpdate by remember { mutableStateOf(preferences.getBoolean("auto_update_enabled", false)) }
     var reminders by remember { mutableStateOf(EventReminderScheduler.isEnabled(context)) }
+    var lunarReminders by remember { mutableStateOf(EventReminderScheduler.isLunarDaysEnabled(context)) }
     var openTool by rememberSaveable { mutableStateOf<String?>(null) }
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -87,11 +88,24 @@ internal fun SettingsScreen(
 
             SwitchCard(
                 title = "Nhắc sự kiện gia đình",
-                description = "Thông báo khi đến ngày sinh nhật, ngày giỗ hoặc kỷ niệm, theo số ngày nhắc đã đặt cho từng sự kiện.",
+                description = "Thông báo khi đến ngày sinh nhật, ngày giỗ hoặc kỷ niệm, theo các mốc nhắc đã đặt cho từng sự kiện.",
                 checked = reminders,
                 onCheckedChange = { enabled ->
                     reminders = enabled
                     EventReminderScheduler.setEnabled(context, enabled)
+                    if (enabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    }
+                }
+            )
+
+            SwitchCard(
+                title = "Nhắc ngày Rằm và mùng Một",
+                description = "Thông báo vào ngày Rằm (15 âm lịch) và mùng Một âm lịch hằng tháng, kèm ngày âm và tiết khí của ngày. Mặc định tắt.",
+                checked = lunarReminders,
+                onCheckedChange = { enabled ->
+                    lunarReminders = enabled
+                    EventReminderScheduler.setLunarDaysEnabled(context, enabled)
                     if (enabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                         permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                     }
