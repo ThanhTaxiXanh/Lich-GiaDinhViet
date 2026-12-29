@@ -82,8 +82,7 @@ object WallpaperRenderer {
         val ornamentY = h * 0.552f
         ruleLine(ornamentY, 0.08f, 0.40f)
         ruleLine(ornamentY, 0.60f, 0.92f)
-        val ornamentPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ink }
-        canvas.drawCircle(w * 0.50f, ornamentY - 4f, w * 0.019f, ornamentPaint)
+        canvas.drawCircle(w * 0.50f, ornamentY - 4f, w * 0.019f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ink })
         canvas.drawCircle(w * 0.508f, ornamentY - 8f, w * 0.016f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = paper })
         val cloudPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = ink
@@ -165,9 +164,7 @@ object WallpaperRenderer {
             val tetLabel = if (data.daysToTet == 0L) "Hôm nay là Tết" else "Còn ${data.daysToTet} ngày tới Tết"
             drawText(tetLabel, rightX, h * 0.795f, w * 0.026f, red, boldText = true, maxWidth = rightMax)
         }
-        val hours = data.goodHours
-        val hoursPerLine = 3
-        val hourLines = hours.chunked(hoursPerLine).take(2)
+        val hourLines = data.goodHours.chunked(3).take(2)
         hourLines.forEachIndexed { index, lineHours ->
             val prefix = if (index == 0) "Giờ tốt: " else ""
             drawText(prefix + lineHours.joinToString(", "), rightX, h * (0.818f + index * 0.018f), w * 0.0205f, ink, maxWidth = rightMax)
@@ -256,15 +253,13 @@ object WallpaperRenderer {
     }
 
     private fun loadBitmap(context: Context, path: String): Bitmap? = runCatching {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        context.assets.open(path).use { stream -> BitmapFactory.decodeStream(stream, null, bounds) }
+        val options = BitmapFactory.Options().apply {
+            inSampleSize = sampleSize(bounds.outWidth, 1400)
+        }
         context.assets.open(path).use { stream ->
-            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-            BitmapFactory.decodeStream(stream, null, bounds)
-            val options = BitmapFactory.Options().apply {
-                inSampleSize = sampleSize(bounds.outWidth, 1400)
-            }
-            context.assets.open(path).use { decodeStream ->
-                BitmapFactory.decodeStream(decodeStream, null, options)
-            }
+            BitmapFactory.decodeStream(stream, null, options)
         }
     }.getOrNull()
 

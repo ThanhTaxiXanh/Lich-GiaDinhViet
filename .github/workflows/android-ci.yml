@@ -6,7 +6,7 @@ on:
     branches: [main]
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 concurrency:
   group: android-ci-${{ github.ref }}
   cancel-in-progress: true
@@ -16,12 +16,28 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
       - name: Import supplied calendar artwork archive (when assets.zip is present)
         if: hashFiles('assets.zip') != ''
         run: python3 scripts/import_calendar_assets.py assets.zip
       - name: Import reference APK artwork (when reference-apk.zip is present)
         if: hashFiles('reference-apk.zip') != ''
         run: python3 scripts/import_reference_apk_art.py --input reference-apk.zip
+      - name: Commit imported app assets back to the source branch
+        if: github.event_name == 'push' && hashFiles('assets.zip') != ''
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add app/src/main/assets/
+          if git diff --cached --quiet; then
+            echo "No generated asset changes to commit."
+          else
+            git commit -m "chore: import calendar artwork and fonts into Android assets"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
       - uses: actions/setup-java@v4
         with:
           distribution: temurin

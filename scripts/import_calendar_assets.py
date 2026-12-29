@@ -12,7 +12,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 DEST = ROOT / "app" / "src" / "main" / "assets"
-ALLOWED_PREFIXES = ("assets/art/", "assets/fonts/")
+ALLOWED_PREFIXES = ("assets/art/", "assets/fonts/", "assets/icons/")
 ALLOWED_FILES = {"assets/paper.jpg"}
 
 
