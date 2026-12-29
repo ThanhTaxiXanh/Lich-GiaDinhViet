@@ -34,7 +34,7 @@ are not shown.
 | `leapMonth2023SecondMonth` | 22/03/2023 = 1/2 nhuận, 20/02/2023 = 1/2 | PASS |
 | `leapMonthsAppearOnlyInLunarLeapYears` | 2023 and 2025 have leap days, 2024 and 2026 do not; leap days round-trip | PASS |
 | `fromSolarAndToSolarRoundTripOverDecades` | every day 2015-01-01 → 2040-12-31 (9497 days) round-trips | PASS |
-| `lunarDayStaysWithinMonthBoundaries` | every day of 2026: lunar day increments, resets only after day 30 | PASS |
+| `lunarDayStaysWithinMonthBoundaries` | every day of 2026: lunar day increments, resets only after day 29 or 30 | PASS |
 | `invalidLunarDatesReturnNull` | day 0/31, month 13, leap month in a non-leap year | PASS |
 | `canChiYearFollowsSixtyYearCycle` | 2023 Quý Mão … 2027 Đinh Mùi | PASS |
 | `canChiDayAdvancesEveryDay` | day Can Chi changes daily | PASS |
