@@ -38,7 +38,7 @@ class CalendarWallpaperWorker(
 
         return try {
             val events = EventStore(applicationContext).readAll()
-            val bitmap = WallpaperRenderer.render(LocalDate.now(), events)
+            val bitmap = WallpaperRenderer.render(applicationContext, LocalDate.now(), events)
             WallpaperManager.getInstance(applicationContext)
                 .setBitmap(bitmap, null, true, WallpaperManager.FLAG_LOCK)
             Result.success()
