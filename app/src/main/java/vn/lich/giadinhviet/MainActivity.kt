@@ -158,7 +158,7 @@ private fun TodayScreen(date: LocalDate, events: List<FamilyEvent>, onWallpaper:
 
 @Composable
 private fun MonthScreen(today: LocalDate, events: List<FamilyEvent>) {
-    var month by rememberSaveable { mutableStateOf(YearMonth.from(today)) }
+    var month by remember { mutableStateOf(YearMonth.from(today)) }
     var selectedDate by rememberSaveable { mutableStateOf(today.toString()) }
     val offset = month.atDay(1).dayOfWeek.value % 7
     val cells: List<LocalDate?> = buildList {
