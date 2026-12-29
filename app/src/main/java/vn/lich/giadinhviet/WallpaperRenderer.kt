@@ -6,44 +6,120 @@ import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Typeface
 import java.time.LocalDate
+import java.time.temporal.ChronoUnit
 
+/**
+ * Generates the printable calendar layer for the lock screen.
+ * The system clock remains Android's own lock-screen clock; this bitmap
+ * contains the calendar artwork and family information below it.
+ */
 object WallpaperRenderer {
-    fun render(date: LocalDate): Bitmap {
+    private val paper = 0xFFF0DDB8.toInt()
+    private val paperLight = 0xFFF8EBCF.toInt()
+    private val ink = 0xFF173B4A.toInt()
+    private val red = 0xFF9F3329.toInt()
+    private val muted = 0xFF70583F.toInt()
+    private val rule = 0xFF9B8058.toInt()
+
+    fun render(date: LocalDate, events: List<FamilyEvent> = emptyList()): Bitmap {
         val bitmap = Bitmap.createBitmap(1080, 2400, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
-        canvas.drawColor(android.graphics.Color.rgb(220, 190, 142))
-        val paper = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.rgb(243, 226, 190) }
-        canvas.drawRoundRect(RectF(35f, 35f, 1045f, 2365f), 22f, 22f, paper)
-        val line = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = android.graphics.Color.rgb(166, 132, 87)
+        canvas.drawColor(paper)
+
+        val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = paperLight }
+        canvas.drawRoundRect(RectF(34f, 34f, 1046f, 2366f), 24f, 24f, fill)
+        val border = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = rule
             style = Paint.Style.STROKE
             strokeWidth = 3f
         }
-        canvas.drawRoundRect(RectF(58f, 58f, 1022f, 2342f), 18f, 18f, line)
-        val ink = android.graphics.Color.rgb(24, 57, 70)
-        val red = android.graphics.Color.rgb(150, 49, 40)
-        val muted = android.graphics.Color.rgb(94, 76, 55)
-        fun draw(value: String, y: Float, size: Float, color: Int, bold: Boolean = false) {
+        canvas.drawRoundRect(RectF(56f, 56f, 1024f, 2344f), 18f, 18f, border)
+
+        // Fine paper grain, deterministic so previews do not flicker.
+        val grain = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x1F785B35 }
+        for (i in 0 until 260) {
+            val x = 78f + ((i * 137) % 920)
+            val y = 90f + ((i * 251) % 2220)
+            canvas.drawCircle(x, y, if (i % 7 == 0) 2.8f else 1.4f, grain)
+        }
+
+        fun text(
+            value: String,
+            x: Float,
+            y: Float,
+            size: Float,
+            color: Int,
+            bold: Boolean = false,
+            align: Paint.Align = Paint.Align.CENTER
+        ) {
             val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 textSize = size
                 this.color = color
-                textAlign = Paint.Align.CENTER
+                textAlign = align
                 typeface = Typeface.create("serif", if (bold) Typeface.BOLD else Typeface.NORMAL)
             }
-            canvas.drawText(value, 540f, y, paint)
+            canvas.drawText(value, x, y, paint)
         }
+
+        fun line(y: Float) {
+            val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = rule; strokeWidth = 2.5f }
+            canvas.drawLine(90f, y, 990f, y, paint)
+        }
+
         val lunar = VietnameseLunarCalendar.fromSolar(date)
-        draw("LỊCH - GIA ĐÌNH VIỆT", 220f, 48f, ink, true)
-        draw(date.toString(), 330f, 38f, muted)
-        draw(date.dayOfMonth.toString(), 820f, 300f, ink, true)
-        draw("Tháng " + date.monthValue + " năm " + date.year, 900f, 54f, ink, true)
-        canvas.drawLine(130f, 980f, 950f, 980f, line)
-        draw("Âm lịch " + lunar.day + "/" + lunar.month, 1080f, 76f, red, true)
-        draw("Năm " + lunar.canChiYear, 1160f, 48f, muted, true)
-        draw("Ngày " + lunar.canChiDay, 1230f, 42f, muted)
-        canvas.drawLine(130f, 1320f, 950f, 1320f, line)
-        draw("Gìn giữ nếp nhà, trân trọng từng ngày.", 1450f, 38f, ink, true)
-        draw("Ảnh lịch được tạo từ dữ liệu trên thiết bị", 2210f, 28f, muted)
+        val weekday = date.dayOfWeek.getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale("vi", "VN"))
+            .replaceFirstChar { it.uppercase(java.util.Locale("vi", "VN")) }
+
+        text("LỊCH - GIA ĐÌNH VIỆT", 540f, 190f, 42f, ink, true)
+        text(weekday + ", ngày " + date.dayOfMonth + " tháng " + date.monthValue, 540f, 255f, 32f, muted)
+
+        // Reserved illustration panel. Supplied artwork is integrated in the next asset-import phase.
+        val artPanel = RectF(112f, 330f, 968f, 1040f)
+        val artFill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFE6D2A9.toInt() }
+        canvas.drawRoundRect(artPanel, 22f, 22f, artFill)
+        val artBorder = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = 0x668A6D49
+            style = Paint.Style.STROKE
+            strokeWidth = 2f
+        }
+        canvas.drawRoundRect(artPanel, 22f, 22f, artBorder)
+        text("TRANH MINH HỌA THEO NGÀY", 540f, 675f, 30f, muted, true)
+        text("Kho tranh truyền thống sẽ được tích hợp", 540f, 725f, 23f, muted)
+
+        line(1090f)
+        text(date.dayOfMonth.toString(), 250f, 1460f, 300f, ink, true)
+        text(weekday, 650f, 1190f, 58f, muted, true)
+        text("Tháng " + date.monthValue + " năm " + date.year, 650f, 1260f, 40f, muted, true)
+        text("Âm lịch " + lunar.day + "/" + lunar.month, 650f, 1345f, 58f, red, true)
+        text("Năm " + lunar.canChiYear, 650f, 1420f, 38f, muted, true)
+        text("Ngày " + lunar.canChiDay, 650f, 1480f, 34f, muted)
+        text(if (lunar.isLeapMonth) "Tháng nhuận" else "Lịch âm Việt Nam · UTC+7", 650f, 1530f, 25f, muted)
+        line(1585f)
+
+        text("Gìn giữ nếp nhà, trân trọng từng ngày.", 540f, 1660f, 35f, ink, true)
+
+        val upcoming = events.mapNotNull { event ->
+            val eventDate = runCatching { LocalDate.parse(event.date) }.getOrNull() ?: return@mapNotNull null
+            val remaining = ChronoUnit.DAYS.between(date, eventDate)
+            if (remaining < 0) null else Triple(event, eventDate, remaining)
+        }.sortedBy { it.third }.take(3)
+
+        text("SỰ KIỆN GIA ĐÌNH", 540f, 1780f, 35f, red, true)
+        if (upcoming.isEmpty()) {
+            text("Thêm sinh nhật, ngày giỗ và kỷ niệm", 540f, 1850f, 29f, muted)
+            text("trong mục Sự Kiện của ứng dụng.", 540f, 1895f, 29f, muted)
+        } else {
+            upcoming.forEachIndexed { index, item ->
+                val y = 1835f + index * 76f
+                val label = if (item.third == 0L) "Hôm nay" else "Còn " + item.third + " ngày"
+                text(item.first.title.take(27), 120f, y, 29f, ink, true, Paint.Align.LEFT)
+                text(label, 950f, y, 27f, red, true, Paint.Align.RIGHT)
+            }
+        }
+
+        line(2100f)
+        text("Chúc gia đình một ngày bình an, thuận hòa.", 540f, 2190f, 29f, muted, true)
+        text("LỊCH - GIA ĐÌNH VIỆT", 540f, 2280f, 24f, ink)
         return bitmap
     }
 }
