@@ -15,6 +15,8 @@ import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.Typeface
+import android.text.StaticLayout
+import android.text.TextUtils
 import java.io.File
 import java.io.InputStream
 import java.time.LocalDate
@@ -71,7 +73,8 @@ object WallpaperRenderer {
             events = events,
             availableArtwork = artworkFiles,
             customArtwork = overrideStore.customFor(date),
-            bundledArtworkOverride = overrideStore.bundledFor(date)
+            bundledArtworkOverride = overrideStore.bundledFor(date),
+            dayNote = DayNoteStore(context).noteFor(date)
         )
 
         val artRect = RectF(w * 0.05f, h * 0.268f, w * 0.95f, h * 0.530f)
@@ -159,23 +162,46 @@ object WallpaperRenderer {
 
         ruleLine(h * 0.744f, 0.06f, 0.94f)
 
-        // Sticky note with upcoming family events.
-        val note = RectF(w * 0.07f, h * 0.752f, w * 0.545f, h * 0.752f + h * 0.020f + h * 0.0235f * 3)
-        val rows = if (data.upcomingEvents.isEmpty()) 1 else data.upcomingEvents.size
-        note.bottom = note.top + h * 0.020f + h * 0.0235f * rows
+        // Sticky note: the family note of the day (when there is one), then upcoming events.
+        val noteText = data.dayNote?.trim().orEmpty()
+        val events = if (noteText.isEmpty()) data.upcomingEvents.take(3) else data.upcomingEvents.take(2)
+        val noteLeft = w * 0.07f + w * 0.014f
+        val noteRight = w * 0.545f - w * 0.014f
+        val noteTextPaint = paint(w * 0.019f, ink, italicText = true, align = Paint.Align.LEFT)
+        val noteLayout = if (noteText.isEmpty()) null else StaticLayout.Builder.obtain(
+            noteText,
+            0,
+            noteText.length,
+            noteTextPaint,
+            (noteRight - noteLeft).toInt().coerceAtLeast(1)
+        )
+            .setMaxLines(2)
+            .setEllipsize(TextUtils.TruncateAt.END)
+            .setIncludePad(false)
+            .build()
+        val noteRows = noteLayout?.lineCount ?: 0
+        val rows = if (noteRows + events.size == 0) 1 else noteRows + events.size
+        val note = RectF(w * 0.07f, h * 0.752f, w * 0.545f, h * 0.752f + h * 0.020f + h * 0.0235f * rows)
         canvas.drawRoundRect(note, 8f, 8f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = notePaper })
         canvas.drawCircle(note.centerX(), note.top - 2f, w * 0.009f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = red })
 
+        var rowTop = note.top + h * 0.020f
+        if (noteLayout != null) {
+            canvas.save()
+            canvas.translate(noteLeft, rowTop)
+            noteLayout.draw(canvas)
+            canvas.restore()
+            rowTop += h * 0.0235f * noteRows
+        }
+
         val daysPaint = paint(w * 0.020f, red, boldText = true, align = Paint.Align.RIGHT)
         val titlePaint = paint(w * 0.020f, ink, boldText = true, align = Paint.Align.LEFT)
-        val noteLeft = note.left + w * 0.014f
-        val noteRight = note.right - w * 0.014f
-        if (data.upcomingEvents.isEmpty()) {
+        if (events.isEmpty() && noteLayout == null) {
             titlePaint.textSize = w * 0.017f
             canvas.drawText("Thêm sinh nhật, ngày giỗ, kỷ niệm", noteLeft, note.top + h * 0.023f, titlePaint)
         } else {
-            data.upcomingEvents.forEachIndexed { index, item ->
-                val baseline = note.top + h * 0.020f + h * 0.0235f * index + h * 0.018f
+            events.forEachIndexed { index, item ->
+                val baseline = rowTop + h * 0.0235f * index + h * 0.018f
                 val label = if (item.daysRemaining == 0L) "Hôm nay" else "${item.daysRemaining} ngày"
                 val labelWidth = daysPaint.measureText(label) + w * 0.012f
                 val titleMax = note.width() - w * 0.028f - labelWidth

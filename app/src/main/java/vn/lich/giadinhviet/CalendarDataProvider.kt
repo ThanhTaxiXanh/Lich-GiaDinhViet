@@ -26,7 +26,8 @@ data class CalendarDateData(
     val eventsToday: List<FamilyEvent>,
     val upcomingEvents: List<UpcomingEvent>,
     val artwork: String?,
-    val artworkSource: ArtworkSource = ArtworkSource.BUNDLED
+    val artworkSource: ArtworkSource = ArtworkSource.BUNDLED,
+    val dayNote: String? = null
 )
 
 /**
@@ -42,7 +43,8 @@ object CalendarDataProvider {
         events: List<FamilyEvent>,
         availableArtwork: List<String> = emptyList(),
         customArtwork: String? = null,
-        bundledArtworkOverride: String? = null
+        bundledArtworkOverride: String? = null,
+        dayNote: String? = null
     ): CalendarDateData {
         val lunar = VietnameseLunarCalendar.fromSolar(date)
         val eventsToday = events.filter { EventRecurrence.occursOn(it, date) }
@@ -82,7 +84,8 @@ object CalendarDataProvider {
             eventsToday = eventsToday,
             upcomingEvents = upcoming,
             artwork = artwork,
-            artworkSource = artworkSource
+            artworkSource = artworkSource,
+            dayNote = dayNote
         )
     }
 }

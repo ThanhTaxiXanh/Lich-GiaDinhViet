@@ -5,6 +5,7 @@ import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,6 +13,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -67,7 +70,11 @@ private fun rememberArtworkBitmap(path: String?, source: ArtworkSource): ImageBi
  * lock-screen renderer so both surfaces always show identical information.
  */
 @Composable
-internal fun CalendarCard(data: CalendarDateData, modifier: Modifier = Modifier) {
+internal fun CalendarCard(
+    data: CalendarDateData,
+    modifier: Modifier = Modifier,
+    onNoteClick: (() -> Unit)? = null
+) {
     val artwork = rememberArtworkBitmap(data.artwork, data.artworkSource)
     Card(
         modifier = modifier.fillMaxWidth(),
@@ -225,6 +232,34 @@ internal fun CalendarCard(data: CalendarDateData, modifier: Modifier = Modifier)
                 ) {
                     data.eventsToday.forEach {
                         Text("Hôm nay: " + it.title, color = Red, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+
+            data.dayNote?.let { note ->
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Box(Modifier.size(10.dp).background(Red, CircleShape))
+                    Column(
+                        modifier = Modifier.fillMaxWidth()
+                            .background(NotePaper, RoundedCornerShape(8.dp))
+                            .then(
+                                if (onNoteClick != null) Modifier.clickable(onClick = onNoteClick)
+                                else Modifier
+                            )
+                            .padding(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        Text("Ghi chú gia đình", color = Red, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Text(
+                            note,
+                            color = Ink,
+                            fontSize = 13.sp,
+                            fontFamily = FontFamily.Serif,
+                            fontStyle = FontStyle.Italic
+                        )
                     }
                 }
             }

@@ -45,9 +45,13 @@
   at most one notification per event, occurrence and milestone, for solar and lunar events and yearly
   repeats alike. Events saved by older versions keep their single reminder day (on the day itself by
   default), and the checkbox-free migration leaves the rest of their data untouched.
+- Family note per day: a short note (up to 300 characters) saved locally for a solar day, shown as a pinned
+  paper note on the tờ lịch in the Today and Month tabs and inside the sticky note of the lock-screen image
+  and the shared image; the note area is hidden on days without a note, and the dialog opens from the note
+  card or from the "Ghi chú" buttons of those tabs.
 - Unit tests for the calendar engine, almanac values, data provider, event recurrence, storage codec,
   prayer library, date tools, widget texts, backup format, share labels, artwork override rules, the
-  holiday calendar and the reminder planner.
+  holiday calendar, the reminder planner and day notes.
 - Documentation: project audit, reference analysis, lock-screen design spec, lunar validation, roadmap.
 
 ## Not verified / pending

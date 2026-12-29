@@ -46,15 +46,19 @@ internal fun TodayScreen(
     val context = LocalContext.current
     val artwork = remember { availableArtwork(context) }
     val overrideStore = remember(context) { ArtworkOverrideStore(context) }
+    val noteStore = remember(context) { DayNoteStore(context) }
     val eventList = events.toList()
     var artworkRevision by remember { mutableStateOf(0) }
-    val data = remember(date, eventList, artwork, artworkRevision) {
+    var noteRevision by remember { mutableStateOf(0) }
+    var editingNote by remember { mutableStateOf(false) }
+    val data = remember(date, eventList, artwork, artworkRevision, noteRevision) {
         CalendarDataProvider.build(
             date = date,
             events = eventList,
             availableArtwork = artwork,
             customArtwork = overrideStore.customFor(date),
-            bundledArtworkOverride = overrideStore.bundledFor(date)
+            bundledArtworkOverride = overrideStore.bundledFor(date),
+            dayNote = noteStore.noteFor(date)
         )
     }
     val upcoming = remember(date, eventList) {
@@ -77,7 +81,7 @@ internal fun TodayScreen(
     }
 
     Page {
-        CalendarCard(data)
+        CalendarCard(data, onNoteClick = { editingNote = true })
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             OutlinedButton(onClick = { fullscreen = true }, modifier = Modifier.weight(1f)) {
                 Icon(Icons.Default.Fullscreen, contentDescription = null)
@@ -104,6 +108,12 @@ internal fun TodayScreen(
                 Text("Đổi ảnh", Modifier.padding(start = 6.dp), fontSize = 13.sp)
             }
         }
+        OutlinedButton(
+            onClick = { editingNote = true },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("Ghi chú ngày này", fontSize = 13.sp)
+        }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Heading("Sự kiện gia đình sắp tới")
             TextButton(onClick = onGoToEvents) { Text("Sổ sự kiện", fontSize = 13.sp) }
@@ -129,6 +139,19 @@ internal fun TodayScreen(
                     Toast.LENGTH_SHORT
                 ).show()
                 shareBitmap = null
+            }
+        )
+    }
+
+    if (editingNote) {
+        DayNoteDialog(
+            date = date,
+            initial = noteStore.noteFor(date),
+            onDismiss = { editingNote = false },
+            onSave = { text ->
+                noteStore.save(date, text)
+                noteRevision++
+                editingNote = false
             }
         )
     }

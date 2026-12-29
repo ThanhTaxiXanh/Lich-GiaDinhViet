@@ -67,6 +67,9 @@ internal fun MonthScreen(
     val eventList = events.toList()
     val context = LocalContext.current
     val artwork = remember { availableArtwork(context) }
+    val noteStore = remember(context) { DayNoteStore(context) }
+    var noteRevision by remember { mutableStateOf(0) }
+    var editingNoteDate by remember { mutableStateOf<LocalDate?>(null) }
     var shareDate by remember { mutableStateOf<LocalDate?>(null) }
     var shareBitmap by remember { mutableStateOf<Bitmap?>(null) }
 
@@ -122,16 +125,23 @@ internal fun MonthScreen(
 
         val picked = runCatching { LocalDate.parse(selectedDate) }.getOrDefault(today)
         val overrideStore = remember(context) { ArtworkOverrideStore(context) }
-        val data = remember(picked, eventList, artwork) {
+        val data = remember(picked, eventList, artwork, noteRevision) {
             CalendarDataProvider.build(
                 date = picked,
                 events = eventList,
                 availableArtwork = artwork,
                 customArtwork = overrideStore.customFor(picked),
-                bundledArtworkOverride = overrideStore.bundledFor(picked)
+                bundledArtworkOverride = overrideStore.bundledFor(picked),
+                dayNote = noteStore.noteFor(picked)
             )
         }
-        CalendarCard(data)
+        CalendarCard(data, onNoteClick = { editingNoteDate = picked })
+        OutlinedButton(
+            onClick = { editingNoteDate = picked },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("Ghi chú ngày đã chọn", fontSize = 13.sp)
+        }
         OutlinedButton(
             onClick = {
                 shareDate = picked
@@ -167,6 +177,19 @@ internal fun MonthScreen(
                 ).show()
                 shareBitmap = null
                 shareDate = null
+            }
+        )
+    }
+
+    editingNoteDate?.let { noteDate ->
+        DayNoteDialog(
+            date = noteDate,
+            initial = noteStore.noteFor(noteDate),
+            onDismiss = { editingNoteDate = null },
+            onSave = { text ->
+                noteStore.save(noteDate, text)
+                noteRevision++
+                editingNoteDate = null
             }
         )
     }
