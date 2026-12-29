@@ -63,7 +63,7 @@ class EventRecurrenceTest {
         val event = FamilyEvent(title = "Giỗ bà", date = anchor.toString(), isLunar = true)
         val leapMonthDay = VietnameseLunarCalendar.toSolar(15, 2, 2023, isLeapMonth = true)
         assertNotNull(leapMonthDay)
-        assertTrue(EventRecurrence.occursOn(event, anchor))
+        assertTrue(EventRecurrence.occursOn(event, anchor!!))
         assertFalse(EventRecurrence.occursOn(event, leapMonthDay!!))
     }
 
