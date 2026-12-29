@@ -63,6 +63,18 @@ object EventRecurrence {
         if (month == 2 && day == 29) LocalDate.of(year, 2, 28) else null
     }
 
+    /**
+     * Solar date of a lunar day in a lunar year. A month of 29 days has no
+     * 30th day, so a day-30 observance (typically a giỗ) falls on the month's
+     * last day that year, as is customary when a lunar month is "thiếu".
+     */
+    private fun lunarOccurrence(lunarDay: Int, lunarMonth: Int, lunarYear: Int): LocalDate? {
+        val exact = VietnameseLunarCalendar.toSolar(lunarDay, lunarMonth, lunarYear)
+        if (exact != null) return exact
+        if (lunarDay == 30) return VietnameseLunarCalendar.toSolar(29, lunarMonth, lunarYear)
+        return null
+    }
+
     /** The first occurrence on or after [from], or null when there is none. */
     fun nextOccurrence(event: FamilyEvent, from: LocalDate): LocalDate? {
         val anchor = event.solarDate ?: return null
@@ -73,7 +85,7 @@ object EventRecurrence {
             val (lunarDay, lunarMonth) = lunarDayMonth
             val startLunarYear = VietnameseLunarCalendar.fromSolar(from).year
             for (lunarYear in startLunarYear..startLunarYear + 2) {
-                val candidate = VietnameseLunarCalendar.toSolar(lunarDay, lunarMonth, lunarYear)
+                val candidate = lunarOccurrence(lunarDay, lunarMonth, lunarYear)
                     ?: continue
                 if (!candidate.isBefore(from)) return candidate
             }
@@ -92,10 +104,13 @@ object EventRecurrence {
         if (!event.repeatYearly) return anchor == date
         val lunarDayMonth = lunarDayMonth(event)
         if (lunarDayMonth != null) {
+            val (lunarDay, lunarMonth) = lunarDayMonth
             val lunar = VietnameseLunarCalendar.fromSolar(date)
-            return !lunar.isLeapMonth &&
-                lunar.day == lunarDayMonth.first &&
-                lunar.month == lunarDayMonth.second
+            if (lunar.isLeapMonth || lunar.month != lunarMonth) return false
+            if (lunar.day == lunarDay) return true
+            // Day 30 of a short month is kept on its last day (the 29th).
+            return lunarDay == 30 && lunar.day == 29 &&
+                VietnameseLunarCalendar.toSolar(30, lunarMonth, lunar.year) == null
         }
         return solarOccurrence(date.year, anchor.monthValue, anchor.dayOfMonth) == date
     }

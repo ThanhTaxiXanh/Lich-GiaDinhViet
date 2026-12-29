@@ -121,4 +121,37 @@ class EventRecurrenceTest {
         val missingTitle = "[{\"id\":\"x\",\"date\":\"2026-01-01\"}]"
         assertTrue(EventCodec.decode(missingTitle).isEmpty())
     }
+
+    @Test fun lunarDayThirtyFallsBackToLastDayOfShortMonth() {
+        // Find a lunar month that has 30 days in one year and only 29 in a later year.
+        var anchor: LocalDate? = null
+        var month = 0
+        var shortYear = -1
+        loop@ for (m in 1..12) {
+            var fullYear = -1
+            for (y in 2020..2040) {
+                if (VietnameseLunarCalendar.toSolar(30, m, y) != null) {
+                    if (fullYear < 0) fullYear = y
+                } else if (fullYear > 0) {
+                    anchor = VietnameseLunarCalendar.toSolar(30, m, fullYear)
+                    month = m
+                    shortYear = y
+                    break@loop
+                }
+            }
+        }
+        assertNotNull(anchor)
+        val expected = VietnameseLunarCalendar.toSolar(29, month, shortYear)
+        assertNotNull(expected)
+        val event = FamilyEvent(
+            title = "Giỗ cụ",
+            date = anchor!!.toString(),
+            type = EventType.DEATH_ANNIVERSARY,
+            isLunar = true
+        )
+        val from = expected!!.minusDays(20)
+        assertEquals(expected, EventRecurrence.nextOccurrence(event, from))
+        assertTrue(EventRecurrence.occursOn(event, expected))
+        assertFalse(EventRecurrence.occursOn(event, expected.minusDays(1)))
+    }
 }
