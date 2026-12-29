@@ -111,15 +111,7 @@ object WallpaperRenderer {
         val artPanel = RectF(105f, 320f, 975f, 1055f)
         val art = loadDailyArtwork(context, date)
         if (art != null) {
-            canvas.drawBitmap(
-                art,
-                null,
-                artPanel,
-                Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                    isFilterBitmap = true
-                    isDither = true
-                }
-            )
+            drawCenterCrop(canvas, art, artPanel)
             art.recycle()
             canvas.drawRoundRect(
                 artPanel, 18f, 18f,
@@ -174,6 +166,29 @@ object WallpaperRenderer {
         text("Chúc gia đình một ngày bình an, thuận hòa.", 540f, 2190f, 29f, muted, true)
         text("LỊCH - GIA ĐÌNH VIỆT", 540f, 2280f, 24f, ink)
         return bitmap
+    }
+
+    private fun drawCenterCrop(canvas: Canvas, bitmap: Bitmap, destination: RectF) {
+        val sourceRatio = bitmap.width.toFloat() / bitmap.height.toFloat()
+        val destinationRatio = destination.width() / destination.height()
+        val source = if (sourceRatio > destinationRatio) {
+            val cropWidth = (bitmap.height * destinationRatio).toInt().coerceAtLeast(1)
+            val left = (bitmap.width - cropWidth) / 2
+            Rect(left, 0, left + cropWidth, bitmap.height)
+        } else {
+            val cropHeight = (bitmap.width / destinationRatio).toInt().coerceAtLeast(1)
+            val top = (bitmap.height - cropHeight) / 2
+            Rect(0, top, bitmap.width, top + cropHeight)
+        }
+        canvas.drawBitmap(
+            bitmap,
+            source,
+            destination,
+            Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                isFilterBitmap = true
+                isDither = true
+            }
+        )
     }
 
     private fun loadDailyArtwork(context: Context, date: LocalDate): Bitmap? {
