@@ -1,0 +1,54 @@
+name: Wallpaper preview
+
+on:
+  push:
+    branches: ["build/**"]
+    paths:
+      - "app/src/main/java/vn/lich/giadinhviet/WallpaperRenderer.kt"
+      - "app/src/test/java/vn/lich/giadinhviet/WallpaperPreviewTest.kt"
+      - "app/build.gradle.kts"
+      - ".github/workflows/wallpaper-preview.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: wallpaper-preview-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  render-preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: android-actions/setup-android@v4
+      - name: Install Android SDK
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+      - name: Render wallpaper previews
+        run: gradle --no-daemon testDebugUnitTest --tests "vn.lich.giadinhviet.WallpaperPreviewTest"
+      - name: Publish previews into docs/preview
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p docs/preview
+          cp app/build/preview/*.png docs/preview/
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/preview
+          if git diff --cached --quiet; then
+            echo "Preview renders unchanged."
+          else
+            git commit -m "chore: update wallpaper preview renders"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
