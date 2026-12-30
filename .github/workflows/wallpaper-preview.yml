@@ -36,7 +36,12 @@ jobs:
         with:
           gradle-version: "8.9"
       - name: Render wallpaper previews
-        run: gradle --no-daemon testDebugUnitTest --tests "vn.lich.giadinhviet.WallpaperPreviewTest"
+        shell: bash
+        run: |
+          set -uo pipefail
+          # Maven Central occasionally rate-limits dependency downloads; retry once.
+          gradle --no-daemon testDebugUnitTest --tests "vn.lich.giadinhviet.WallpaperPreviewTest" ||
+          gradle --no-daemon testDebugUnitTest --tests "vn.lich.giadinhviet.WallpaperPreviewTest"
       - name: Publish previews into docs/preview
         shell: bash
         run: |
