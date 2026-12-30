@@ -1,0 +1,19 @@
+name: iOS CI (deferred)
+
+# iOS work is intentionally paused while Android is the active delivery target.
+# Run manually only when iOS development resumes.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-ios:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Show Xcode version
+        run: xcodebuild -version
+      - name: Build iOS Simulator
+        run: xcodebuild -project ios/LichGiaDinhViet.xcodeproj -scheme LichGiaDinhViet -sdk iphonesimulator -configuration Debug CODE_SIGNING_ALLOWED=NO build

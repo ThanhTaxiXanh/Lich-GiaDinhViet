@@ -1,0 +1,68 @@
+name: Android CI
+on:
+  push:
+    branches: [main, "build/**"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: android-ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+      - name: Import supplied calendar artwork archive (when assets.zip is present)
+        if: hashFiles('assets.zip') != ''
+        run: python3 scripts/import_calendar_assets.py assets.zip
+      - name: Import reference APK artwork (when reference-apk.zip is present)
+        if: hashFiles('reference-apk.zip') != ''
+        run: python3 scripts/import_reference_apk_art.py --input reference-apk.zip
+      - name: Commit imported app assets back to the source branch
+        if: github.event_name == 'push' && hashFiles('assets.zip') != ''
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add app/src/main/assets/
+          if git diff --cached --quiet; then
+            echo "No generated asset changes to commit."
+          else
+            git commit -m "chore: import calendar artwork and fonts into Android assets"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: android-actions/setup-android@v4
+      - name: Install Android SDK
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+      - name: Unit tests
+        run: gradle --no-daemon testDebugUnitTest
+      - name: Android lint
+        run: gradle --no-daemon lintDebug
+      - name: Build debug APK
+        run: gradle --no-daemon assembleDebug
+      - name: APK checksum
+        run: sha256sum app/build/outputs/apk/debug/app-debug.apk > app-debug.apk.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lich-gia-dinh-viet-android-debug
+          path: |
+            app/build/outputs/apk/debug/app-debug.apk
+            app-debug.apk.sha256
+            app/build/reports/
+            app/build/test-results/
+          if-no-files-found: error
+          retention-days: 14

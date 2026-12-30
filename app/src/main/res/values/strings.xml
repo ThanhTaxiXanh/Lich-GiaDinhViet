@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Lịch - Gia Đình Việt</string>
+    <string name="widget_label">Lịch Gia Đình Việt</string>
+    <string name="widget_description">Ngày dương, ngày âm, Can Chi và sự kiện gia đình gần nhất.</string>
+</resources>
