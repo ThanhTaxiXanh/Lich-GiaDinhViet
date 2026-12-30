@@ -130,33 +130,33 @@ object WallpaperRenderer {
         ruleLine(ornamentY, 0.083f, 0.345f)
         ruleLine(ornamentY, 0.625f, 0.917f)
         val moonX = w * 0.486f
-        val moonR = w * 0.030f
+        val moonR = w * 0.023f
         canvas.drawCircle(moonX, ornamentY, moonR, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = gold })
         canvas.drawCircle(
-            moonX + moonR * 0.36f, ornamentY - moonR * 0.06f, moonR * 0.92f,
+            moonX + moonR * 0.46f, ornamentY - moonR * 0.04f, moonR * 0.86f,
             Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ink }
         )
         val curl = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = ink
             style = Paint.Style.STROKE
-            strokeWidth = w * 0.0034f
+            strokeWidth = w * 0.0030f
             strokeCap = Paint.Cap.ROUND
         }
         // Left cloud: two stacked arcs curling away from the moon, mirrored on the right.
         canvas.drawArc(
-            RectF(moonX - moonR * 2.55f, ornamentY - moonR * 1.0f, moonX - moonR * 1.05f, ornamentY + moonR * 0.15f),
+            RectF(moonX - moonR * 2.7f, ornamentY - moonR * 1.1f, moonX - moonR * 1.0f, ornamentY + moonR * 0.2f),
             185f, 150f, false, curl
         )
         canvas.drawArc(
-            RectF(moonX - moonR * 3.9f, ornamentY - moonR * 0.55f, moonX - moonR * 2.4f, ornamentY + moonR * 0.6f),
+            RectF(moonX - moonR * 4.2f, ornamentY - moonR * 0.55f, moonX - moonR * 2.5f, ornamentY + moonR * 0.75f),
             195f, 140f, false, curl
         )
         canvas.drawArc(
-            RectF(moonX + moonR * 1.05f, ornamentY - moonR * 1.0f, moonX + moonR * 2.55f, ornamentY + moonR * 0.15f),
+            RectF(moonX + moonR * 1.0f, ornamentY - moonR * 1.1f, moonX + moonR * 2.7f, ornamentY + moonR * 0.2f),
             205f, 150f, false, curl
         )
         canvas.drawArc(
-            RectF(moonX + moonR * 2.4f, ornamentY - moonR * 0.55f, moonX + moonR * 3.9f, ornamentY + moonR * 0.6f),
+            RectF(moonX + moonR * 2.5f, ornamentY - moonR * 0.55f, moonX + moonR * 4.2f, ornamentY + moonR * 0.75f),
             205f, 140f, false, curl
         )
 
@@ -176,7 +176,7 @@ object WallpaperRenderer {
         val lunarWidth = drawText(lunarLabel, infoX, h * 0.6505f, w * 0.056f, red, boldText = true, align = Paint.Align.LEFT, maxWidth = infoMax)
         // Brush underline sweeping under the lunar line, as on the printed sheet.
         val underlineEnd = (infoX + lunarWidth + w * 0.012f).coerceAtMost(infoX + infoMax)
-        val underlineY = h * 0.6635f
+        val underlineY = h * 0.6605f
         val brush = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = red
             style = Paint.Style.STROKE
@@ -194,7 +194,7 @@ object WallpaperRenderer {
             underlineEnd - w * 0.004f, underlineY - h * 0.0012f,
             (underlineEnd + w * 0.032f).coerceAtMost(w * 0.755f), underlineY - h * 0.0036f, brush
         )
-        drawText("Năm ${data.lunar.canChiYear}", infoX, h * 0.675f, w * 0.034f, brown, align = Paint.Align.LEFT, maxWidth = infoMax)
+        drawText("Năm ${data.lunar.canChiYear}", infoX, h * 0.676f, w * 0.034f, brown, align = Paint.Align.LEFT, maxWidth = infoMax)
 
         // Right: red day seal with the day's Can Chi.
         val seal = RectF(w * 0.782f, h * 0.588f, w * 0.899f, h * 0.664f)
@@ -416,7 +416,7 @@ object WallpaperRenderer {
         val horizontal = LinearGradient(
             0f, 0f, outW.toFloat(), 0f,
             intArrayOf(0x00FFFFFF, 0xFFFFFFFF.toInt(), 0xFFFFFFFF.toInt(), 0x00FFFFFF),
-            floatArrayOf(0f, 0.16f, 0.84f, 1f),
+            floatArrayOf(0f, 0.10f, 0.90f, 1f),
             Shader.TileMode.CLAMP
         )
         blendCanvas.drawRect(local, Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -426,7 +426,7 @@ object WallpaperRenderer {
         val vertical = LinearGradient(
             0f, 0f, 0f, outH.toFloat(),
             intArrayOf(0x00FFFFFF, 0xFFFFFFFF.toInt(), 0xFFFFFFFF.toInt(), 0x00FFFFFF),
-            floatArrayOf(0f, 0.12f, 0.72f, 1f),
+            floatArrayOf(0f, 0.08f, 0.80f, 1f),
             Shader.TileMode.CLAMP
         )
         blendCanvas.drawRect(local, Paint(Paint.ANTI_ALIAS_FLAG).apply {
