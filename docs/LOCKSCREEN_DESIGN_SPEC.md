@@ -20,40 +20,40 @@ same `CalendarDateData` from `CalendarDataProvider`; neither computes a date on 
 | Token | Value | Use |
 | --- | --- | --- |
 | Parchment | `paper.jpg` supplied texture; fallback `#D3B98E` | background |
-| Warm wash | `#E7C27D` at 9 % alpha over the paper | unifies the texture |
-| Vignette | radial, transparent centre → `#33200C` at 30 % alpha at the edges (radius 62 % H, centre 50 % W / 44 % H) | keeps the clock readable, frames the sheet |
-| Ink (navy) | `#1E3A5F` | solar day number, weekday, month, verse, tiết khí, giờ tốt, crescent |
-| Seal red | `#9F2A1E` | lunar line, Can Chi seal, Tết countdown, event countdown, pin |
-| Muted brown | `#5E4A33` | lunar year, hoàng đạo label, note text |
-| Rule | `#6A5439` at 2.5 px | dividers |
+| Vignette | radial, transparent centre → `#35200A` at 33 % alpha at the edges (radius 66 % H, centre 50 % W / 42 % H) | keeps the clock readable, frames the sheet |
+| Ink (navy) | `#1E3A5F` | solar day number, weekday, month, verse, tiết khí, giờ tốt, crescent, cloud curls |
+| Seal red | `#9F2A1E` | lunar line, brush underline, Can Chi seal, Tết countdown, event countdown, pin |
+| Muted brown | `#5E4A33` | lunar year, hoàng đạo label |
+| Rule | `#5A4C3A` at 75 % alpha, 2.5 px | dividers |
 | Gold | `#E6C469` | moon ornament disc |
-| Sticky note | `#F3E1A4` | family-event note |
-| Seal paper | `#F0E4C6` with 5 px red border | Can Chi seal |
+| Sticky note | `#F4E3A3` | family-event note |
+| Note ink | `#3A2D19` | day note and event titles |
+| Seal paper | `#F6E9CB` with 5 px red border | Can Chi seal |
 
 Type: Playfair (regular and italic) for everything; bold headings are drawn as fake bold (fill + stroke of
-3.2 % of the text size). Fallback is the system serif family when the asset pack is absent. Nothing uses a
-modern sans display or a coloured card.
+3.2 % of the text size, 2.6 % in the sticky note, 1.2 % for the semi-bold verse). Fallback is the system
+serif family when the asset pack is absent. Nothing uses a modern sans display or a coloured card.
 
 ## 3. Layout (fractions of width × height)
 
 | Element | Position | Notes |
 | --- | --- | --- |
-| Illustration | x 5.5–94.5 %, y 27.2–52.8 % | centre-cropped (aspect preserved), composited in **multiply** over the parchment so the paper texture shows through, then alpha-faded at the edges (18 % horizontally, 15 % vertically) — **no white frame** |
-| Ornament divider | y 55.2 % | rule 8.3–35.2 % and 59.8–91.5 %; gold moon disc (3 % W) at x 47.5 % with a navy crescent and two navy cloud curls |
-| Solar day number | centre x 21.2 %, baseline y 65.7 %, size 23.5 % W | auto-shrinks to 36 % W; Playfair bold, ink |
-| Weekday | left x 42.2 %, baseline y 60.4 %, 5.8 % W | bold ink |
-| "Tháng M năm Y" | same column, baseline y 62.9 %, 3.8 % W | ink |
-| "Âm lịch D/M" | same column, baseline y 65.4 %, 4.2 % W | bold red |
-| "Năm CanChi" | same column, baseline y 67.8 %, 3.0 % W | brown |
-| Can Chi seal | x 76.6–90.6 %, y 59.4–66.0 % | two lines (can on top, chi below), red border, red bold text at 3.0 % W |
-| "Hoàng đạo" / "Hắc đạo" | under the seal, baseline y 68.6 %, 2.3 % W | italic brown, centred on the seal |
-| Divider | y 69.4 % | 8.3–91.5 % |
-| Verse | baselines y 71.6 % and 73.9 %, 3.6 % W | italic, centred, max 82 % W |
-| Divider | y 75.2 % | 8.3–91.5 % |
-| Sticky note | x 8.3–58.0 %, top y 75.7 %, bottom ≤ 84.2 % | `#F3E1A4` with a soft drop shadow and a red pin at the top centre; 1.4 % H top padding, 2.2 % H per row, max 3 rows (the day note takes up to 2 lines, events fill the rest); note and event titles in bold brown, countdowns in bold red right-aligned |
-| "Tiết <tiết khí>" | centre x 79 %, baseline y 77.6 %, 3.4 % W | bold ink |
-| "Còn N ngày tới Tết" | baseline y 79.9 %, 3.4 % W | bold red; hidden when not computable; "Hôm nay là Tết" on Tết |
-| "Giờ tốt: …" | baselines y 82.1 % and 84.0 %, 2.5 % W | up to 6 hours, three per line |
+| Illustration | x 4.5–95.5 %, y 25.8–55.3 % | bundled art is first trimmed of its white ground (content bounding box of non-white pixels, 1.2 % padding), then centre-cropped, **multiplied** over an off-screen copy of the parchment (vignette included) and alpha-faded at the edges (10 % horizontally, 15 % top, 22 % bottom) so the texture shows through — **no white block, no frame** |
+| Ornament divider | y 55.65 % | rules 8.3–34.5 % and 62.5–91.7 %; gold moon disc (radius 2.3 % W) at x 48.6 % with a navy crescent at its right and two navy cloud curls on each side |
+| Solar day number | centre x 21.1 %, baseline y 66.5 %, size 23.5 % W | auto-shrinks to 36 % W; Playfair bold, ink |
+| Weekday | left x 42.4 %, baseline y 60.0 %, 5.2 % W | bold ink |
+| "Tháng M năm Y" | same column, baseline y 62.35 %, 3.9 % W | ink |
+| "Âm lịch D/M" | same column, baseline y 65.05 %, 5.6 % W | bold red, with a red brush underline at y 66.05 % sweeping under the line |
+| "Năm CanChi" | same column, baseline y 67.6 %, 3.4 % W | brown |
+| Can Chi seal | x 78.2–89.9 %, y 58.8–66.4 % | two lines (can on top, chi below), red border, red bold text at 3.5 % W, auto-fit |
+| "Hoàng đạo" / "Hắc đạo" | under the seal, baseline y 68.15 %, 2.1 % W | italic brown, centred on the seal |
+| Divider | y 69.56 % | 8.3–91.7 % |
+| Verse | baselines y 72.0 % and 74.15 %, 3.7 % W | italic semi-bold ink, centred, max 82 % W |
+| Divider | y 75.5 % | 8.3–91.7 % |
+| Sticky note | x 8.3–55.8 %, top y 75.6 %, bottom ≤ 84 % | `#F4E3A3` with a soft drop shadow and a glossy red pin at the top centre; 0.6 % H top padding, 1.9 % H per row, max 3 rows (the day note takes up to 2 lines, events fill the rest); note and event titles at 2.9 % W bold note ink, countdowns at 2.5 % W bold red right-aligned |
+| "Tiết <tiết khí>" | centre x 74.5 %, baseline y 78.0 %, 4.1 % W | bold ink |
+| "Còn N ngày tới Tết" | baseline y 80.15 %, 4.0 % W | bold red; hidden when not computable; "Hôm nay là Tết" on Tết |
+| "Giờ tốt: …" | baselines y 82.3 % and 84.4 %, 2.6 % W | up to 6 hours, three per line |
 
 ## 4. Data binding
 
@@ -93,10 +93,17 @@ lock screen). The Month tab shows the same card for the selected day.
   rendering, so a delayed run still draws the correct day.
 - The app never draws system UI (clock, date, buttons, status bar) into the bitmap.
 
-## 7. Verification checklist
+## 7. Preview renders and verification checklist
+
+The `.github/workflows/wallpaper-preview.yml` workflow runs `WallpaperPreviewTest`, which renders the
+lock-screen image with the real Android graphics stack (Robolectric native graphics) for 29 and 30 Dec
+2026 and commits the PNGs to `docs/preview/`, so every change to `WallpaperRenderer.kt` can be compared
+with `docs/IMG_4805.png` and `docs/IMG_4807.png` before it ships.
 
 - [x] Layout, colours, type hierarchy and data binding implemented (code review + unit tests on data).
 - [x] No stretching: illustration is centre-cropped, never scaled non-uniformly.
 - [x] Text auto-fits its column (no overflow on long event titles or hour lists).
+- [x] Rendered image compared with the mockups through `docs/preview/wallpaper_2026-12-29.png` and
+  `wallpaper_2026-12-30.png`.
 - [ ] Rendered image reviewed on a physical Xiaomi/Redmi/POCO Android 13 device — **NOT TESTED**.
 - [ ] MIUI clock/notification overlap check — **NOT TESTED**.

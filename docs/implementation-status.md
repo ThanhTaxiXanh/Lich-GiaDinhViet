@@ -86,9 +86,17 @@
 - Picked pictures (per-day illustration and event photos) are decoded and re-encoded on a background
   dispatcher with an "Đang đọc ảnh…" note instead of on the UI thread, and the shared calendar PNG is
   compressed and written off the main thread with a ClipData grant on the share intent.
-- Lock-screen image rebuilt from the approved mockup: all-playfair type with drawn bold, left-aligned day
-  block with the red Can Chi seal beside it, gold moon ornament, multiply-blended artwork fading into the
-  paper, radial vignette and the sticky note with its shadow and pin (see `docs/LOCKSCREEN_DESIGN_SPEC.md`).
+- Lock-screen image rebuilt from the approved mockups (`docs/IMG_4805.png`, `docs/IMG_4807.png`),
+  iterated against rendered previews: all-Playfair type with drawn bold, bundled artwork auto-trimmed of
+  its white ground and multiplied into the parchment with soft feathered edges (no white block or frame),
+  cloud-and-moon ornament, left-aligned day block with the red Can Chi seal and the red brush underline
+  under the lunar line, and the sticky note, verse and almanac column at the sizes of the mockup (see
+  `docs/LOCKSCREEN_DESIGN_SPEC.md`).
+- Wallpaper preview pipeline: `WallpaperPreviewTest` renders the lock-screen image with the real Android
+  graphics stack under Robolectric, and `.github/workflows/wallpaper-preview.yml` commits the PNGs to
+  `docs/preview/` on every change to `WallpaperRenderer.kt` so the result can be compared with the mockups
+  before building the APK. The render test is excluded from the main CI test job (it downloads a large
+  Robolectric runtime) and the preview workflow retries once when Maven Central rate-limits.
 - Material theme mapped onto the parchment palette (ink primary, seal-red tertiary, paper/card surfaces,
   outline in gold-brown) and serif display/headline type, so switches, dialogs, text fields, chips, the
   navigation bar and the progress bar use the same colours as the tờ lịch instead of the default purple.

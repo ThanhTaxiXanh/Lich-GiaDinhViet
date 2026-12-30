@@ -24,6 +24,13 @@ android {
     }
     kotlinOptions { jvmTarget = "17" }
 }
+// The Robolectric preview render downloads a large runtime on first use, so it
+// runs only in the wallpaper-preview workflow, not in the main CI test job.
+tasks.withType<org.gradle.api.tasks.testing.Test>().configureEach {
+    if (!project.hasProperty("renderPreview")) {
+        exclude("**/WallpaperPreviewTest.class")
+    }
+}
 dependencies {
     implementation("androidx.core:core-ktx:1.15.0")
     implementation("androidx.work:work-runtime-ktx:2.10.0")

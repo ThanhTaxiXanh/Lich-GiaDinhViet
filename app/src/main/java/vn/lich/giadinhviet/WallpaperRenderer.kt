@@ -133,7 +133,7 @@ object WallpaperRenderer {
         val moonR = w * 0.023f
         canvas.drawCircle(moonX, ornamentY, moonR, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = gold })
         canvas.drawCircle(
-            moonX + moonR * 0.46f, ornamentY - moonR * 0.04f, moonR * 0.86f,
+            moonX + moonR * 0.40f, ornamentY - moonR * 0.04f, moonR * 0.78f,
             Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ink }
         )
         val curl = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -426,7 +426,7 @@ object WallpaperRenderer {
         val vertical = LinearGradient(
             0f, 0f, 0f, outH.toFloat(),
             intArrayOf(0x00FFFFFF, 0xFFFFFFFF.toInt(), 0xFFFFFFFF.toInt(), 0x00FFFFFF),
-            floatArrayOf(0f, 0.08f, 0.80f, 1f),
+            floatArrayOf(0f, 0.15f, 0.78f, 1f),
             Shader.TileMode.CLAMP
         )
         blendCanvas.drawRect(local, Paint(Paint.ANTI_ALIAS_FLAG).apply {
